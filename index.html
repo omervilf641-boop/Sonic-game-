@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1030">
+<meta name="description" content="סוניק: הרפתקת העולמות – משחק הרפתקה לילדים בני 5-8">
+<title>סוניק: הרפתקת העולמות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <div id="touch" class="hidden" aria-hidden="true">
+    <div class="pad-left">
+      <button class="tbtn" data-key="left"  aria-label="שמאלה">◀</button>
+      <button class="tbtn" data-key="right" aria-label="ימינה">▶</button>
+    </div>
+    <div class="pad-right">
+      <button class="tbtn tbtn-jump" data-key="jump" aria-label="קפיצה">קפוץ</button>
+    </div>
+  </div>
+
+  <button id="btn-pause" aria-label="תפריט">❚❚</button>
+
+  <div id="rotate-hint" class="hidden">
+    <div class="rot-inner">
+      <div class="rot-icon">📱</div>
+      <p>סובבו את המכשיר לרוחב<br>בשביל לשחק</p>
+    </div>
+  </div>
+</div>
+
+<div id="boot">
+  <div class="boot-inner">
+    <div class="boot-logo">
+      <span class="s1">סוניק</span>
+      <span class="s2">הרפתקת העולמות</span>
+    </div>
+    <div class="boot-bar"><i></i></div>
+    <p class="boot-tip">טוען...</p>
+  </div>
+</div>
+
+<script src="js/core/utils.js"></script>
+<script src="js/core/input.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/core/particles.js"></script>
+<script src="js/core/save.js"></script>
+<script src="js/core/engine.js"></script>
+<script src="js/art/palette.js"></script>
+<script src="js/art/characters.js"></script>
+<script src="js/art/props.js"></script>
+<script src="js/art/backgrounds.js"></script>
+<script src="js/art/ui.js"></script>
+<script src="js/core/physics.js"></script>
+<script src="js/data/story.js"></script>
+<script src="js/data/levels.js"></script>
+<script src="js/scenes/title.js"></script>
+<script src="js/scenes/cutscene.js"></script>
+<script src="js/scenes/chapters.js"></script>
+<script src="js/scenes/run.js"></script>
+<script src="js/scenes/platform.js"></script>
+<script src="js/scenes/timeattack.js"></script>
+<script src="js/scenes/rescue.js"></script>
+<script src="js/scenes/boss.js"></script>
+<script src="js/scenes/ending.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,399 @@
+/* ============================================================
+   פיזיקה — עולם מוצק, מדרונות, ושחקן
+   ============================================================ */
+(function (G) {
+  'use strict';
+  const U = G.U;
+
+  /* ---------- העולם ---------- */
+  class World {
+    constructor() {
+      this.solids = [];      /* {x,y,w,h,oneWay} */
+      this.slopes = [];      /* {x,y0,y1,w} */
+      this.movers = [];      /* פלטפורמות נעות */
+      this.bounds = { x0: -1e6, x1: 1e6, y1: 1e6 };
+    }
+
+    box(x, y, w, h, oneWay) { const s = { x, y, w, h, oneWay: !!oneWay }; this.solids.push(s); return s; }
+
+    /* מדרון: משטח מ-(x,y0) עד (x+w,y1) + גוף מוצק מתחת */
+    slope(x, y0, y1, w, depth) {
+      this.slopes.push({ x, y0, y1, w });
+      const base = Math.max(y0, y1);
+      this.box(x, base, w, (depth == null ? 400 : depth));
+      return this.slopes[this.slopes.length - 1];
+    }
+
+    mover(o) {
+      const m = Object.assign({
+        x: 0, y: 0, w: 100, h: 22, ax: 0, ay: 0, period: 3, phase: 0,
+        ox: 0, oy: 0, vx: 0, vy: 0, oneWay: false
+      }, o);
+      m.ox = m.x; m.oy = m.y;
+      this.movers.push(m);
+      return m;
+    }
+
+    updateMovers(dt, time) {
+      for (const m of this.movers) {
+        const px = m.x, py = m.y;
+        const k = Math.sin((time / m.period + m.phase) * Math.PI * 2);
+        m.x = m.ox + m.ax * k;
+        m.y = m.oy + m.ay * k;
+        m.vx = dt > 0 ? (m.x - px) / dt : 0;
+        m.vy = dt > 0 ? (m.y - py) / dt : 0;
+      }
+    }
+
+    allBoxes() {
+      if (this._cacheLen !== this.solids.length) {
+        this._cacheLen = this.solids.length;
+      }
+      return this.solids;
+    }
+
+    /* גובה הקרקע מתחת לנקודה (x,y). מחזיר Infinity אם אין */
+    groundAt(x, y, maxDrop) {
+      let best = Infinity;
+      const limit = y + (maxDrop == null ? 1e6 : maxDrop);
+      for (const s of this.solids) {
+        if (x < s.x || x > s.x + s.w) continue;
+        if (s.y >= y - 2 && s.y < best && s.y <= limit) best = s.y;
+      }
+      for (const sl of this.slopes) {
+        if (x < sl.x || x > sl.x + sl.w) continue;
+        const sy = sl.y0 + ((x - sl.x) / sl.w) * (sl.y1 - sl.y0);
+        if (sy >= y - 2 && sy < best && sy <= limit) best = sy;
+      }
+      for (const m of this.movers) {
+        if (x < m.x || x > m.x + m.w) continue;
+        if (m.y >= y - 2 && m.y < best && m.y <= limit) best = m.y;
+      }
+      return best;
+    }
+
+    /* משטח מדרון בנקודה — Infinity אם אין */
+    slopeAt(x) {
+      let best = Infinity;
+      for (const sl of this.slopes) {
+        if (x < sl.x || x > sl.x + sl.w) continue;
+        const sy = sl.y0 + ((x - sl.x) / sl.w) * (sl.y1 - sl.y0);
+        if (sy < best) best = sy;
+      }
+      return best;
+    }
+  }
+
+  /* ---------- השחקן ---------- */
+  const P = {
+    W: 26, H: 46,
+    ACCEL: 1500, AIR_ACCEL: 1050, FRICTION: 1750, DECEL: 2600,
+    MAX: 400, MAX_BOOST: 760,
+    GRAV: 2150, GRAV_HOLD: 1650,
+    JUMP: -720, JUMP_CUT: 0.66,
+    COYOTE: 0.12, BUFFER: 0.15,
+    MAX_FALL: 900
+  };
+
+  class Player {
+    constructor(world, x, y, opt) {
+      this.world = world;
+      this.reset(x, y);
+      this.opt = Object.assign({ autoRun: false, canRoll: true, invincible: false }, opt || {});
+      this.rings = 0;
+      this.deaths = 0;
+    }
+
+    reset(x, y) {
+      this.x = x; this.y = y;
+      this.vx = 0; this.vy = 0;
+      this.grounded = false;
+      this.facing = 1;
+      this.state = 'stand';
+      this.animT = 0;
+      this.coyote = 0; this.buffer = 0;
+      this.jumpHeld = false;
+      this.noCut = false;
+      this.invuln = 0;
+      this.hurtT = 0;
+      this.springT = 0;
+      this.rollT = 0;
+      this.boostT = 0;
+      this.spin = 0;
+      this.dashCharge = 0;
+      this.dashing = 0;
+      this.winT = 0;
+      this.controlLock = 0;
+      this.onMover = null;
+    }
+
+    get box() { return { x: this.x - P.W / 2, y: this.y - P.H, w: P.W, h: P.H }; }
+    get cx() { return this.x; }
+    get cy() { return this.y - P.H / 2; }
+
+    hurt(fromX) {
+      if (this.invuln > 0 || this.opt.invincible || this.winT > 0) return false;
+      const lost = Math.min(this.rings, 24);
+      this.rings -= lost;
+      this.invuln = 1.7;
+      this.hurtT = 0.55;
+      this.controlLock = 0.34;
+      this.state = 'hurt';
+      this.vx = (this.x < fromX ? -1 : 1) * 210;
+      this.vy = -330;
+      this.grounded = false;
+      G.Audio.sfx('hurt');
+      G.Engine.shake(9, 0.28);
+      return { lost };
+    }
+
+    bounce(power) {
+      this.vy = -(power || 620);
+      this.grounded = false;
+      this.jumpHeld = false;
+      this.noCut = true;          /* קפיצת קפיץ אף פעם לא נקטעת */
+      this.springT = 0.35;
+      this.state = 'roll';
+    }
+
+    /* ------------- עדכון ------------- */
+    update(dt, input) {
+      if (dt <= 0) return;
+      const w = this.world;
+      this.animT += dt;
+      if (this.invuln > 0) this.invuln -= dt;
+      if (this.hurtT > 0) this.hurtT -= dt;
+      if (this.springT > 0) this.springT -= dt;
+      if (this.boostT > 0) this.boostT -= dt;
+      if (this.controlLock > 0) this.controlLock -= dt;
+      if (this.winT > 0) this.winT += dt * 0;
+
+      const locked = this.controlLock > 0 || this.winT > 0;
+      let dir = locked ? 0 : (input ? input.dirX : 0);
+      const down = !locked && input && input.down('down');
+      const jumpDown = !locked && input && input.jumpDown;
+      const jumpPress = !locked && input && input.jumpPressed();
+
+      if (this.opt.autoRun && !locked) dir = 1;
+
+      /* ----- ספין־דאש ----- */
+      if (this.opt.canRoll && this.grounded && down && Math.abs(this.vx) < 40 && !this.dashing) {
+        if (jumpPress) {
+          this.dashCharge = Math.min(1, this.dashCharge + 0.34);
+          G.Audio.sfx('blip');
+          G.Engine.particles.burst(this.x - this.facing * 12, this.y - 8, 6, {
+            color: ['#ffd447', '#fff'], speedMax: 150, lifeMax: 0.4, g: 200,
+            angle: this.facing > 0 ? Math.PI : 0, spread: 0.8
+          });
+        }
+        this.state = 'roll';
+        this.spin += dt * (22 + this.dashCharge * 45) * this.facing;
+        if (this.dashCharge > 0) this.dashCharge = Math.max(0, this.dashCharge - dt * 0.32);
+      } else if (this.dashCharge > 0 && this.grounded && !down) {
+        this.vx = this.facing * (430 + this.dashCharge * 380);
+        this.dashCharge = 0;
+        this.dashing = 0.45;
+        G.Audio.sfx('boost');
+        G.Engine.particles.burst(this.x, this.y - 8, 16, {
+          color: ['#ffffff', '#cfe8ff'], speedMax: 260, lifeMax: 0.5, g: 240,
+          angle: this.facing > 0 ? Math.PI : 0, spread: 0.7
+        });
+      } else {
+        this.dashCharge = 0;
+      }
+      if (this.dashing > 0) this.dashing -= dt;
+
+      const maxSpd = this.opt.maxSpeed || (this.boostT > 0 ? P.MAX_BOOST : P.MAX);
+      const rolling = this.opt.canRoll && this.grounded && down && Math.abs(this.vx) > 80;
+
+      /* ----- תנועה אופקית ----- */
+      if (!this.dashCharge) {
+        if (dir !== 0 && !rolling) {
+          const a = this.grounded ? P.ACCEL : P.AIR_ACCEL;
+          if (U.sign(this.vx) === -dir && Math.abs(this.vx) > 30) {
+            this.vx = U.approach(this.vx, dir * maxSpd, P.DECEL * dt);
+            if (this.grounded && Math.abs(this.vx) > 150) {
+              this.state = 'skid';
+              if (Math.random() < 0.5) G.Engine.particles.dust(this.x, this.y, -dir);
+            }
+          } else {
+            this.vx = U.approach(this.vx, dir * maxSpd, a * dt);
+          }
+          this.facing = dir;
+        } else {
+          const f = rolling ? P.FRICTION * 0.22 : (this.grounded ? P.FRICTION : P.FRICTION * 0.12);
+          this.vx = U.approach(this.vx, 0, f * dt);
+        }
+      }
+      if (Math.abs(this.vx) > maxSpd * 1.02 && this.dashing <= 0 && this.boostT <= 0 && !this.opt.maxSpeed) {
+        this.vx = U.approach(this.vx, U.sign(this.vx) * maxSpd, 500 * dt);
+      }
+
+      /* ----- קפיצה ----- */
+      if (this.grounded) this.coyote = P.COYOTE; else this.coyote -= dt;
+      if (jumpPress) this.buffer = P.BUFFER; else this.buffer -= dt;
+
+      if (this.buffer > 0 && this.coyote > 0 && !this.dashCharge) {
+        this.vy = P.JUMP;
+        this.grounded = false;
+        this.coyote = 0; this.buffer = 0;
+        this.jumpHeld = true;
+        this.noCut = false;
+        this.state = 'jump';
+        G.Audio.sfx('jump');
+        G.Engine.particles.burst(this.x, this.y, 7, {
+          kind: 'puff', color: 'rgba(255,255,255,.55)', speedMax: 110,
+          lifeMax: 0.4, sizeMin: 3, sizeMax: 7, g: 120, angle: -Math.PI / 2, spread: 1.2
+        });
+      }
+      if (!jumpDown) this.jumpHeld = false;
+      if (!this.jumpHeld && !this.noCut && this.vy < P.JUMP * P.JUMP_CUT) this.vy = P.JUMP * P.JUMP_CUT;
+      if (this.grounded || this.vy >= 0) this.noCut = false;
+
+      /* ----- כבידה ----- */
+      const g = (this.jumpHeld && this.vy < 0) ? P.GRAV_HOLD : P.GRAV;
+      this.vy = Math.min(this.vy + g * dt, P.MAX_FALL);
+
+      /* ----- תזוזה ----- */
+      this.moveX(this.vx * dt);
+      this.moveY(this.vy * dt);
+
+      /* ----- קרקע ומדרונות ----- */
+      this.snapGround(dt);
+
+      /* ----- גבולות ----- */
+      if (this.x < w.bounds.x0 + P.W / 2) { this.x = w.bounds.x0 + P.W / 2; if (this.vx < 0) this.vx = 0; }
+      if (this.x > w.bounds.x1 - P.W / 2) { this.x = w.bounds.x1 - P.W / 2; if (this.vx > 0) this.vx = 0; }
+
+      /* ----- מצב אנימציה ----- */
+      this.updateState(dt, dir, rolling, down);
+
+      /* ----- אפקטים ----- */
+      if (this.grounded && Math.abs(this.vx) > 300 && Math.random() < dt * 30) {
+        G.Engine.particles.dust(this.x - this.facing * 8, this.y, this.facing);
+      }
+      if (Math.abs(this.vx) > 560 && Math.random() < dt * 26) {
+        G.Engine.particles.speedLine(this.x + U.rand(-30, 30), this.y - U.rand(6, 42), this.facing);
+      }
+    }
+
+    updateState(dt, dir, rolling, down) {
+      const sp = Math.abs(this.vx);
+      if (this.winT > 0) { this.state = 'win'; return; }
+      if (this.hurtT > 0) { this.state = 'hurt'; return; }
+      if (this.dashCharge > 0) { this.state = 'roll'; return; }
+      if (!this.grounded) {
+        this.state = this.vy < 0 || this.springT > 0 ? 'roll' : 'roll';
+        this.spin += dt * (16 + sp * 0.05) * (this.vx >= 0 ? 1 : -1);
+        return;
+      }
+      if (rolling || this.dashing > 0) {
+        this.state = 'roll';
+        this.spin += dt * (14 + sp * 0.06) * U.sign(this.vx || this.facing);
+        return;
+      }
+      if (this.state === 'skid' && sp > 150 && dir !== 0 && U.sign(this.vx) !== dir) return;
+      if (sp > 250) this.state = 'run';
+      else if (sp > 20) this.state = 'walk';
+      else this.state = 'stand';
+    }
+
+    moveX(dx) {
+      if (dx === 0) return;
+      this.x += dx;
+      const b = this.box;
+      for (const s of this.world.solids) {
+        if (s.oneWay) continue;
+        if (!U.aabb(b, s)) continue;
+        /* התעלם ממכשולים שהם למעשה מדרון שאפשר לעלות עליו */
+        const foot = this.y;
+        if (s.y < foot && foot - s.y <= 15) continue;
+        if (dx > 0) { this.x = s.x - P.W / 2; }
+        else { this.x = s.x + s.w + P.W / 2; }
+        this.vx = 0;
+        break;
+      }
+    }
+
+    moveY(dy) {
+      const prevBottom = this.y;
+      this.y += dy;
+      const b = this.box;
+      this.onMover = null;
+
+      for (const s of this.world.solids) {
+        if (!U.aabb(b, s)) continue;
+        if (s.oneWay) {
+          if (dy <= 0 || prevBottom > s.y + 8) continue;
+          this.y = s.y; this.vy = 0; this.grounded = true;
+          return;
+        }
+        if (dy > 0) {
+          if (prevBottom <= s.y + 10) { this.y = s.y; this.vy = 0; this.grounded = true; }
+        } else {
+          if (prevBottom - P.H >= s.y + s.h - 10) { this.y = s.y + s.h + P.H; this.vy = 40; }
+        }
+        return;
+      }
+
+      /* פלטפורמות נעות */
+      for (const m of this.world.movers) {
+        const mb = { x: m.x, y: m.y, w: m.w, h: m.h };
+        if (!U.aabb(this.box, mb)) continue;
+        if (dy >= 0 && prevBottom <= m.y + 12) {
+          this.y = m.y; this.vy = 0; this.grounded = true;
+          this.onMover = m;
+          this.x += m.vx * (G.Engine.dt || 0);
+          return;
+        }
+      }
+    }
+
+    snapGround(dt) {
+      const w = this.world;
+      /* משטח מדרון */
+      const sy = w.slopeAt(this.x);
+      if (sy !== Infinity) {
+        if (this.vy >= 0 && this.y >= sy - 14 && this.y <= sy + 26) {
+          this.y = sy; this.vy = 0; this.grounded = true;
+          return;
+        }
+      }
+      if (!this.grounded) return;
+      /* בדוק אם עדיין יש קרקע מתחת */
+      const gy = w.groundAt(this.x, this.y - 4, 12);
+      if (gy === Infinity) {
+        this.grounded = false;
+      } else if (Math.abs(gy - this.y) < 12) {
+        this.y = gy;
+      }
+    }
+
+    /* ------------- ציור ------------- */
+    draw(ctx, t) {
+      if (this.invuln > 0 && Math.floor(this.invuln * 22) % 2 === 0) return;
+      const anim = this.state === 'stand' ? 'idle' : this.state === 'win' ? 'idle' : this.state;
+      G.Art.char(ctx, this.opt.charId || 'sonic', this.x, this.y, {
+        t: this.animT,
+        anim: (anim === 'roll' || anim === 'jump') ? 'roll' : anim,
+        facing: this.facing,
+        speed: Math.abs(this.vx),
+        spin: this.spin,
+        scale: this.opt.scale || 1,
+        armUp: this.state === 'win',
+        smile: this.state === 'win' ? 'big' : null,
+        shadowA: this.grounded ? 0.24 : 0.12
+      });
+      if (this.dashCharge > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        G.UI.bar(ctx, this.x - 24, this.y - 66, 48, 8, this.dashCharge, '#ffd447', '#ff5a2e');
+        ctx.restore();
+      }
+    }
+  }
+
+  G.World = World;
+  G.Player = Player;
+  G.P = P;
+})(window.G);
