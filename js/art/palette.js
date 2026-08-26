@@ -4,76 +4,83 @@
 (function (G) {
   'use strict';
 
-  /* ---------- דמויות ---------- */
+  /* ---------- דמויות ----------
+     כל דמות מוגדרת לפי הצללית הייחודית שלה, לא רק לפי צבע.
+     quills:  back | none | fanUp | fanFwd | bob | dreads | lopEars
+     shoes:   sneaker | knux | boot | skate | silverBoot | cream       */
   G.CHARS = {
     sonic: {
       name: 'סוניק',
-      kind: 'hedgehog',
       body: '#2f7fe0', bodyDark: '#1a4f9e', bodyLight: '#63a9f5',
       skin: '#f6c98f', skinDark: '#d9a566',
-      shoe: '#e33c3c', shoeDark: '#a51f1f',
+      shoe: '#e33c3c', shoeDark: '#a51f1f', shoes: 'sneaker',
       eye: '#2ecc71',
-      quills: 3, quillLen: 1.0,
-      accent: null
+      quills: 'back', quillN: 3, quillLen: 47,
+      belly: '#f6c98f', bellyStyle: 'oval',
+      sockCuff: true
     },
     tails: {
       name: 'טיילס',
-      kind: 'fox',
       body: '#f2a230', bodyDark: '#c67810', bodyLight: '#ffc76a',
-      skin: '#ffeccb', skinDark: '#e2c79f',
-      shoe: '#e33c3c', shoeDark: '#a51f1f',
+      skin: '#fff3e0', skinDark: '#e6d3b8',
+      shoe: '#e33c3c', shoeDark: '#a51f1f', shoes: 'sneaker',
       eye: '#4aa3ea',
-      quills: 3, quillLen: 0.55,
-      tails: 2
+      quills: 'none', bangs: 3,
+      belly: '#fff3e0', bellyStyle: 'oval',
+      twinTails: true, sockCuff: true,
+      headScale: 1.04
     },
     knuckles: {
       name: 'נאקלס',
-      kind: 'echidna',
       body: '#e0433f', bodyDark: '#9d201d', bodyLight: '#ff7a72',
       skin: '#f6c98f', skinDark: '#d9a566',
-      shoe: '#2e8b45', shoeDark: '#17572a',
+      shoe: '#e0433f', shoeDark: '#9d201d', shoes: 'knux',
       eye: '#8a5cd6',
-      quills: 2, quillLen: 0.8,
-      chest: '#fff3d6'
+      quills: 'dreads',
+      belly: '#fff3d6', bellyStyle: 'crescent',
+      mitts: true, brow: true,
+      bodyW: 12.6, headScale: 1.06
     },
     amy: {
       name: 'איימי',
-      kind: 'hedgehog',
       body: '#f272b6', bodyDark: '#c23c85', bodyLight: '#ffa8d6',
       skin: '#f6c98f', skinDark: '#d9a566',
-      shoe: '#e33c3c', shoeDark: '#a51f1f',
-      eye: '#3aa6e0',
-      quills: 4, quillLen: 0.5,
-      dress: '#e0334f', band: '#e0334f'
+      shoe: '#e0334f', shoeDark: '#a01f36', shoes: 'boot',
+      eye: '#2ecc71',
+      quills: 'bob',
+      dress: '#e0334f', dressTrim: '#ffffff',
+      cuffs: '#ffd447', lashes: true
     },
     cream: {
       name: 'קרים',
-      kind: 'rabbit',
       body: '#f7e2b8', bodyDark: '#d3b98a', bodyLight: '#fff5dd',
-      skin: '#fff3dd', skinDark: '#e0cba6',
-      shoe: '#f2a230', shoeDark: '#c67810',
-      eye: '#a0522d',
-      quills: 0, quillLen: 0,
-      dress: '#ff9f43', ears: true
+      skin: '#fff6e6', skinDark: '#e0cba6',
+      shoe: '#f2a230', shoeDark: '#c67810', shoes: 'cream',
+      eye: '#8a5a2b',
+      quills: 'lopEars',
+      dress: '#ff9f43', dressTrim: '#ffffff',
+      collar: '#ff7043', chao: true, lashes: true,
+      scale: 0.94
     },
     silver: {
       name: 'סילבר',
-      kind: 'hedgehog',
-      body: '#dfe6ef', bodyDark: '#9fb0c4', bodyLight: '#ffffff',
+      body: '#e7edf4', bodyDark: '#a9b8c8', bodyLight: '#ffffff',
       skin: '#f6c98f', skinDark: '#d9a566',
-      shoe: '#3fc7d8', shoeDark: '#1c8493',
+      shoe: '#1f3a6b', shoeDark: '#12244a', shoes: 'silverBoot',
       eye: '#f0c419',
-      quills: 5, quillLen: 0.6, quillUp: true
+      quills: 'fanFwd', quillN: 5, quillLen: 35,
+      ruff: '#ffffff', cuffs: '#ffd447', cuffAccent: '#3fe0e8',
+      brow: true
     },
     shadow: {
       name: 'שאדו',
-      kind: 'hedgehog',
-      body: '#2b2b36', bodyDark: '#15151d', bodyLight: '#4b4b5c',
+      body: '#33333f', bodyDark: '#1a1a22', bodyLight: '#55556a',
       skin: '#f6c98f', skinDark: '#d9a566',
-      shoe: '#e33c3c', shoeDark: '#8f1a1a',
+      shoe: '#e33c3c', shoeDark: '#8f1a1a', shoes: 'skate',
       eye: '#e0433f',
-      quills: 3, quillLen: 0.85, quillUp: true,
-      stripes: '#e0433f'
+      quills: 'fanUp', quillN: 5, quillLen: 41, stripe: '#e0433f',
+      ruff: '#ffffff', cuffs: '#ffd447',
+      brow: true
     }
   };
 
