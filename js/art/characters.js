@@ -8,17 +8,34 @@
   const U = G.U;
   const OUT = 'rgba(20,17,42,.9)';
 
-  const HEAD_Y = -49, HEAD_R = 16.5;
-  const BODY_Y = -29, BODY_RY = 11;
+  const HEAD_Y = -53, HEAD_R = 14.6;
+  const BODY_Y = -29, BODY_RY = 12;
   const HIP_Y = -19, FOOT_Y = -6;
 
   /* מילוי עם הצללה עדינה — נותן לדמות נפח במקום מראה שטוח */
-  function lit(ctx, col, x0, y0, x1, y1) {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, U.shade(col, 0.30));
-    g.addColorStop(0.50, col);
-    g.addColorStop(1, U.shade(col, -0.26));
+  /* מטמון גרדיאנטים — יצירה מחדש בכל פריים גרמה לגמגומי איסוף זבל */
+  function gcache(ctx, key, make) {
+    let m = ctx.__gcache;
+    if (!m) { m = ctx.__gcache = new Map(); }
+    let g = m.get(key);
+    if (!g) {
+      if (m.size > 400) m.clear();
+      g = make();
+      m.set(key, g);
+    }
     return g;
+  }
+
+  /* מילוי עם הצללה עדינה — נותן לדמות נפח במקום מראה שטוח */
+  function lit(ctx, col, x0, y0, x1, y1) {
+    const key = 'L' + col + '|' + (x0 | 0) + ',' + (y0 | 0) + ',' + (x1 | 0) + ',' + (y1 | 0);
+    return gcache(ctx, key, function () {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, U.shade(col, 0.30));
+      g.addColorStop(0.50, col);
+      g.addColorStop(1, U.shade(col, -0.26));
+      return g;
+    });
   }
 
   function fo(ctx, fill, lw, stroke) {
@@ -30,6 +47,25 @@
     ctx.save();
     ctx.fillStyle = `rgba(0,0,0,${a == null ? 0.24 : a})`;
     ctx.beginPath(); ctx.ellipse(0, 1, w, w * 0.26, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ============ זרוע ============ */
+  function arm(ctx, c, sx, sy, gx, gy) {
+    const col = c.arm === 'skin' ? c.skin : c.body;
+    const mx = (sx + gx) / 2, my = (sy + gy) / 2 + 2.2;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(mx, my, gx, gy);
+    ctx.lineWidth = 8.4; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.lineWidth = 5.6; ctx.strokeStyle = col; ctx.stroke();
+    ctx.lineWidth = 2.0; ctx.strokeStyle = U.rgba('#ffffff', 0.16);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 1.4);
+    ctx.quadraticCurveTo(mx, my - 1.8, gx, gy - 1.4);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -211,22 +247,36 @@
       ctx.closePath();
     };
     path();
-    const qg = ctx.createLinearGradient(bx, by, tx, ty);
-    qg.addColorStop(0, U.shade(fill, -0.20));
-    qg.addColorStop(0.45, fill);
-    qg.addColorStop(1, U.shade(fill, 0.28));
-    fo(ctx, qg, 1.9);
-    if (stripe) {
-      ctx.save();
-      path(); ctx.clip();
-      ctx.beginPath();
-      ctx.moveTo(bx + nx * w, by + ny * w);
-      ctx.quadraticCurveTo(mx + nx * w * 0.86, my + ny * w * 0.86, tx, ty);
-      ctx.quadraticCurveTo(mx + nx * w * 0.16, my + ny * w * 0.16, bx + nx * w * 0.2, by + ny * w * 0.2);
-      ctx.closePath();
-      fo(ctx, stripe, 0);
-      ctx.restore();
-    }
+    const qg = gcache(ctx, 'Q' + fill + '|' + (bx | 0) + ',' + (by | 0) + ',' + (tx | 0) + ',' + (ty | 0), () => {
+      const g = ctx.createLinearGradient(bx, by, tx, ty);
+      g.addColorStop(0, U.shade(fill, -0.12));
+      g.addColorStop(0.5, fill);
+      g.addColorStop(1, U.shade(fill, 0.14));
+      return g;
+    });
+    fo(ctx, qg, 2.1);
+
+    /* פאות — מישור עליון בהיר ומישור תחתון כהה, עם קו הפרדה חד */
+    const inner = stripe ? 0.28 : 0.50;
+    ctx.beginPath();
+    ctx.moveTo(bx + nx * w, by + ny * w);
+    ctx.quadraticCurveTo(mx + nx * w * 0.90, my + ny * w * 0.90, tx, ty);
+    ctx.quadraticCurveTo(mx + nx * w * inner * 0.9, my + ny * w * inner * 0.9,
+                         bx + nx * w * inner, by + ny * w * inner);
+    ctx.closePath();
+    ctx.fillStyle = stripe || U.shade(fill, 0.21);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(bx - nx * w, by - ny * w);
+    ctx.quadraticCurveTo(mx - nx * w * 0.90, my - ny * w * 0.90, tx, ty);
+    ctx.quadraticCurveTo(mx - nx * w * 0.58, my - ny * w * 0.58, bx - nx * w * 0.62, by - ny * w * 0.62);
+    ctx.closePath();
+    ctx.fillStyle = U.shade(fill, -0.24);
+    ctx.fill();
+
+    /* קו מתאר חוזר — הפאות לא בולעות את הצללית */
+    path();
+    ctx.lineWidth = 2.1; ctx.strokeStyle = OUT; ctx.lineJoin = 'round'; ctx.stroke();
   }
 
   /* ============ סגנונות שיער / קוצים ============ */
@@ -276,17 +326,21 @@
       case 'dreads': {                     /* נאקלס — דרדלוקים */
         for (let i = 0; i < 2; i++) {
           ctx.save();
-          ctx.translate(-6, cy - 3 + i * 12);
-          ctx.rotate(0.30 + i * 0.66);
+          ctx.translate(-5, cy - 6 + i * 15);
+          ctx.rotate(-0.06 - i * 0.56);
+          ctx.scale(i ? 0.84 : 1, i ? 0.92 : 1);
           ctx.beginPath();
-          ctx.moveTo(6, -11);
-          ctx.quadraticCurveTo(-14, -13, -31, -4);
-          ctx.quadraticCurveTo(-38, 2, -30, 8);
-          ctx.quadraticCurveTo(-12, 15, 6, 11);
+          ctx.moveTo(5, -8.5);
+          ctx.quadraticCurveTo(-12, -10.5, -27, -5.5);
+          ctx.quadraticCurveTo(-35, -1.5, -32, 1.5);
+          ctx.quadraticCurveTo(-21, 5.5, -9, 6.5);
+          ctx.quadraticCurveTo(0, 7.5, 5, 7);
           ctx.closePath();
-          fo(ctx, c.body, 2.1);
-          ctx.beginPath(); ctx.ellipse(-29, 2, 6, 6.4, 0, 0, 6.2832);
-          fo(ctx, c.bodyDark, 0);
+          fo(ctx, c.body, 2.2);
+          ctx.fillStyle = U.shade(c.body, 0.20);
+          ctx.beginPath();
+          ctx.moveTo(4, -7.4); ctx.quadraticCurveTo(-12, -9.4, -29, -3.6);
+          ctx.quadraticCurveTo(-12, -3.6, 4, -2); ctx.closePath(); ctx.fill();
           ctx.restore();
         }
         break;
@@ -297,7 +351,7 @@
           const s = i ? 1 : -1;
           ctx.save();
           ctx.translate(-1 + s * 8, cy - 12);
-          ctx.rotate(s * 0.30);
+          ctx.rotate(s * (0.30 + (c._flap || 0)));
           ctx.beginPath();
           ctx.moveTo(-5.5, 0);
           ctx.quadraticCurveTo(-13, -14, -6, -25);
@@ -346,26 +400,62 @@
   }
 
   /* ============ זנבות של טיילס ============ */
-  function twinTails(ctx, c, t, speed) {
+  function tailShape(ctx, c) {
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.quadraticCurveTo(-14, -14, -27, -8);
+      ctx.quadraticCurveTo(-35, -2, -28, 6);
+      ctx.quadraticCurveTo(-14, 14, 0, 7);
+      ctx.closePath();
+    };
+    path(); fo(ctx, c.body, 1.9);
+    ctx.fillStyle = '#fff6e4';
+    ctx.beginPath();
+    ctx.moveTo(-21, -8.4);
+    ctx.quadraticCurveTo(-33, -6, -32, 0);
+    ctx.quadraticCurveTo(-31, 6, -20, 8.4);
+    ctx.quadraticCurveTo(-24, 0, -21, -8.4);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function twinTails(ctx, c, t, speed, spin) {
+    if (spin) {
+      /* מסוק! שני הזנבות מסתובבים מהר עם טשטוש */
+      const rot = t * 24;
+      ctx.save();
+      ctx.translate(-7, BODY_Y - 3);
+      /* דיסקת טשטוש */
+      ctx.save();
+      ctx.globalAlpha = 0.26;
+      ctx.fillStyle = c.bodyLight;
+      ctx.beginPath(); ctx.ellipse(0, 0, 36, 13, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = '#fff6e4';
+      ctx.beginPath(); ctx.ellipse(0, 0, 30, 9, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      /* שתי "להבים" — קנה מידה לפי הזווית נותן תחושת סיבוב תלת־ממדי */
+      for (let i = 0; i < 2; i++) {
+        const a = rot + i * Math.PI;
+        const k = Math.cos(a);
+        if (Math.abs(k) < 0.06) continue;
+        ctx.save();
+        ctx.translate(0, Math.sin(a) * 4);
+        ctx.scale(k, 0.92);
+        ctx.rotate(Math.sin(a) * 0.12);
+        tailShape(ctx, c);
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
     const sw = Math.sin(t * (5 + Math.min(speed, 400) * 0.02));
     for (let i = 0; i < 2; i++) {
       const a = -1.05 + i * 0.80 + sw * 0.16 * (i ? 1 : -1);
       ctx.save();
       ctx.translate(-8, BODY_Y - 2);
       ctx.rotate(a);
-      const path = () => {
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.quadraticCurveTo(-14, -14, -27, -8);
-        ctx.quadraticCurveTo(-35, -2, -28, 6);
-        ctx.quadraticCurveTo(-14, 14, 0, 7);
-        ctx.closePath();
-      };
-      path(); fo(ctx, c.body, 1.9);
-      ctx.save(); path(); ctx.clip();
-      ctx.fillStyle = '#fff6e4';
-      ctx.beginPath(); ctx.ellipse(-28, -1, 11, 11, 0, 0, 6.2832); ctx.fill();
-      ctx.restore();
+      tailShape(ctx, c);
       ctx.restore();
     }
   }
@@ -376,7 +466,7 @@
     const big = !!c.twinTails;
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1;
-      ctx.save(); ctx.translate(-1 + s * 9.5, HEAD_Y - 14.5);
+      ctx.save(); ctx.translate(-1 + s * 9, HEAD_Y - 13);
       const h = big ? 12 : 8.5, w = big ? 6.5 : 5.5;
       ctx.beginPath();
       ctx.moveTo(-w, 5); ctx.lineTo(s * 1.5, -h); ctx.lineTo(w + 1, 4);
@@ -401,80 +491,92 @@
     ears(ctx, c);
 
     U.ellipse(ctx, 0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0);
-    fo(ctx, lit(ctx, c.body, -HEAD_R, HEAD_Y - HEAD_R, HEAD_R * 0.7, HEAD_Y + HEAD_R), 2.1);
-    /* אור שפה בקצה העליון */
+    fo(ctx, lit(ctx, c.body, -HEAD_R, HEAD_Y - HEAD_R, HEAD_R * 0.7, HEAD_Y + HEAD_R), 2.6);
+    /* מישור עליון בהיר — עדשה שנשארת בתוך הגולגולת, בלי clip יקר */
     ctx.save();
-    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.clip();
-    ctx.globalAlpha = 0.42;
-    ctx.lineWidth = 4.0; ctx.strokeStyle = U.shade(c.body, 0.62);
-    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R - 1.6, HEAD_R * 0.96 - 1.6, 0, 3.5, 5.6);
+    ctx.fillStyle = U.shade(c.body, 0.13);
+    ctx.beginPath();
+    ctx.ellipse(0, HEAD_Y, HEAD_R - 1, HEAD_R * 0.96 - 1, 0, Math.PI, 0);
+    ctx.quadraticCurveTo(0, HEAD_Y - 3.5, -(HEAD_R - 1), HEAD_Y);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 4.2; ctx.strokeStyle = U.shade(c.body, 0.66);
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R - 1.7, HEAD_R * 0.96 - 1.7, 0, 3.45, 5.65);
     ctx.stroke();
     ctx.restore();
 
     /* חוטם */
     ctx.save();
-    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.clip();
     ctx.globalAlpha = 0.16; ctx.fillStyle = '#0a0820';
-    ctx.beginPath(); ctx.ellipse(9.5, HEAD_Y + 8, 15, 12, -0.05, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(7.4, HEAD_Y + 6.4, 11.6, 9.6, -0.05, 0, 6.2832); ctx.fill();
     ctx.restore();
-    U.ellipse(ctx, 9.5, HEAD_Y + 5, 12.6, 10.2, -0.05);
+    U.ellipse(ctx, 8.8, HEAD_Y + 4.6, 11.4, 9.3, -0.05);
     fo(ctx, lit(ctx, c.skin, 0, HEAD_Y - 5, 20, HEAD_Y + 15), 1.9);
     ctx.save(); ctx.globalAlpha = 0.32;
-    U.ellipse(ctx, 7, HEAD_Y + 1.5, 6.2, 3.4, -0.34); fo(ctx, '#ffffff', 0);
+    U.ellipse(ctx, 6.4, HEAD_Y + 1.2, 5.6, 3.0, -0.34); fo(ctx, '#ffffff', 0);
     ctx.restore();
 
-    ctx.beginPath(); ctx.arc(19.6, HEAD_Y + 2.6, 3.7, 0, 6.2832);
+    ctx.beginPath(); ctx.arc(18.2, HEAD_Y + 2.3, 3.4, 0, 6.2832);
     fo(ctx, '#1d1a2e', 0);
     ctx.save(); ctx.globalAlpha = 0.55;
-    ctx.beginPath(); ctx.arc(18.4, HEAD_Y + 1.3, 1.3, 0, 6.2832); fo(ctx, '#fff', 0);
+    ctx.beginPath(); ctx.arc(17.2, HEAD_Y + 1.1, 1.2, 0, 6.2832); fo(ctx, '#fff', 0);
     ctx.restore();
 
     /* פה */
     ctx.beginPath();
     if (o.smile === 'big') {
-      ctx.moveTo(11.5, HEAD_Y + 9.5);
-      ctx.quadraticCurveTo(16.5, HEAD_Y + 15, 21, HEAD_Y + 9.5);
+      ctx.moveTo(10.6, HEAD_Y + 8.6);
+      ctx.quadraticCurveTo(15.2, HEAD_Y + 13.6, 19.4, HEAD_Y + 8.6);
       ctx.lineWidth = 1.9;
     } else if (o.smile === 'sad') {
-      ctx.moveTo(12, HEAD_Y + 13); ctx.quadraticCurveTo(16.8, HEAD_Y + 8.5, 21, HEAD_Y + 12.5);
+      ctx.moveTo(11.1, HEAD_Y + 11.8); ctx.quadraticCurveTo(15.5, HEAD_Y + 7.7, 19.4, HEAD_Y + 11.3);
       ctx.lineWidth = 1.8;
     } else {
-      ctx.moveTo(12, HEAD_Y + 9.5); ctx.quadraticCurveTo(16, HEAD_Y + 13, 20.5, HEAD_Y + 9.5);
+      ctx.moveTo(11.1, HEAD_Y + 8.6); ctx.quadraticCurveTo(14.8, HEAD_Y + 11.8, 18.9, HEAD_Y + 8.6);
       ctx.lineWidth = 1.7;
     }
     ctx.strokeStyle = 'rgba(24,20,48,.85)'; ctx.lineCap = 'round'; ctx.stroke();
 
     /* עיניים */
-    const ex = [2.2, 12.2], ey = HEAD_Y - 5.5;
+    const ex = [2.0, 11.0], ey = HEAD_Y - 4.4;
     if (o.blink) {
       for (let i = 0; i < 2; i++) {
         ctx.beginPath();
-        ctx.moveTo(ex[i] - 5.5, ey); ctx.quadraticCurveTo(ex[i], ey + 3.4, ex[i] + 5.5, ey);
+        ctx.moveTo(ex[i] - 4.9, ey); ctx.quadraticCurveTo(ex[i], ey + 3.0, ex[i] + 4.9, ey);
         ctx.lineWidth = 2.1; ctx.strokeStyle = '#1d1a2e'; ctx.lineCap = 'round'; ctx.stroke();
       }
     } else {
       ctx.beginPath();
-      ctx.ellipse(ex[0], ey, 7.4, 9.6, -0.09, 0, 6.2832);
-      ctx.ellipse(ex[1], ey, 7.8, 9.8, 0.05, 0, 6.2832);
-      fo(ctx, '#ffffff', 1.7, 'rgba(34,30,66,.6)');
+      ctx.ellipse(ex[0], ey, 6.6, 8.5, -0.09, 0, 6.2832);
+      ctx.ellipse(ex[1], ey, 6.9, 8.7, 0.05, 0, 6.2832);
+      fo(ctx, '#ffffff', 1.8, 'rgba(34,30,66,.62)');
       for (let i = 0; i < 2; i++) {
         const px = ex[i] + 2.1 + look * 2.4;
-        ctx.beginPath(); ctx.ellipse(px, ey + 1.2, 4.4, 5.8, 0, 0, 6.2832);
+        ctx.beginPath(); ctx.ellipse(px, ey + 1.1, 3.9, 5.1, 0, 0, 6.2832);
         fo(ctx, c.eye, 0);
-        ctx.beginPath(); ctx.ellipse(px + 0.7, ey + 1.6, 2.3, 3.5, 0, 0, 6.2832);
+        ctx.beginPath(); ctx.ellipse(px + 0.6, ey + 1.5, 2.0, 3.1, 0, 0, 6.2832);
         fo(ctx, '#15122a', 0);
-        ctx.beginPath(); ctx.arc(px - 1, ey - 2.4, 1.6, 0, 6.2832);
+        ctx.beginPath(); ctx.arc(px - 0.9, ey - 2.2, 1.4, 0, 6.2832);
         fo(ctx, '#ffffff', 0);
       }
+      /* עפעף עליון — קשת עבה לאורך שפת העין */
+      ctx.save();
+      ctx.lineWidth = 3.2; ctx.strokeStyle = U.shade(c.body, -0.12);
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.ellipse(ex[i], ey, 6.6 - 1.4, 8.5 - 1.4, i ? 0.05 : -0.09, 3.5, 5.6);
+        ctx.stroke();
+      }
+      ctx.restore();
       /* ריסים */
       if (c.lashes) {
         ctx.lineWidth = 2.2; ctx.strokeStyle = '#2a2036'; ctx.lineCap = 'round';
         for (let i = 0; i < 2; i++) {
           ctx.beginPath();
-          ctx.moveTo(ex[i] - 6.6, ey - 6.6); ctx.lineTo(ex[i] - 9.4, ey - 9.4);
+          ctx.moveTo(ex[i] - 5.9, ey - 5.9); ctx.lineTo(ex[i] - 8.5, ey - 8.5);
           ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(ex[i] - 4.4, ey - 8.6); ctx.lineTo(ex[i] - 5.8, ey - 12.2);
+          ctx.moveTo(ex[i] - 3.9, ey - 7.6); ctx.lineTo(ex[i] - 5.2, ey - 11.0);
           ctx.stroke();
         }
       }
@@ -483,7 +585,7 @@
     if (o.brow) {
       for (let i = 0; i < 2; i++) {
         ctx.beginPath();
-        ctx.moveTo(ex[i] - 6.5, ey - 9.5); ctx.lineTo(ex[i] + 5, ey - 6);
+        ctx.moveTo(ex[i] - 5.8, ey - 8.4); ctx.lineTo(ex[i] + 4.5, ey - 5.4);
         ctx.lineWidth = 2.7; ctx.strokeStyle = c.bodyDark; ctx.lineCap = 'round'; ctx.stroke();
       }
     }
@@ -497,9 +599,14 @@
     ctx.beginPath();
     ctx.moveTo(hipX, HIP_Y - 1);
     ctx.quadraticCurveTo((hipX + footX) / 2, (HIP_Y + footY) / 2 + 1, footX * 0.92, footY - 2.5);
-    ctx.lineWidth = 7; ctx.strokeStyle = c.dress ? c.bodyLight : c.skin;
+    ctx.lineWidth = 9.4; ctx.strokeStyle = OUT;
     ctx.lineCap = 'round'; ctx.stroke();
-    shoe(ctx, footX, footY, 6.4, rot || 0, c);
+    ctx.beginPath();
+    ctx.moveTo(hipX, HIP_Y - 1);
+    ctx.quadraticCurveTo((hipX + footX) / 2, (HIP_Y + footY) / 2 + 1, footX * 0.92, footY - 2.5);
+    ctx.lineWidth = 6.6; ctx.strokeStyle = c.dress ? c.bodyLight : (c.arm === 'skin' ? c.skin : c.body);
+    ctx.lineCap = 'round'; ctx.stroke();
+    shoe(ctx, footX, footY, 6.9, rot || 0, c);
     ctx.restore();
   }
 
@@ -546,7 +653,7 @@
     const t = o.t || 0;
     const anim = o.anim || 'idle';
     const speed = Math.abs(o.speed || 0);
-    const bodyRX = c.bodyW || 10.5;
+    const bodyRX = c.bodyW || 11.6;
 
     ctx.save();
     ctx.translate(x, y);
@@ -557,6 +664,32 @@
       ctx.scale(1 + q * 0.34, 1 - q * 0.34);
     }
     if (o.tilt) ctx.rotate(o.tilt);
+
+    /* ----- צללית זולה לשובל התנועה ----- */
+    if (o.ghost) {
+      ctx.fillStyle = c.body;
+      if (anim === 'roll' || anim === 'jump') {
+        ctx.beginPath(); ctx.arc(0, -24, 22, 0, 6.2832); ctx.fill();
+      } else {
+        const n = c.quillN || 3;
+        for (let i = 0; i < n; i++) {
+          const f = n > 1 ? i / (n - 1) : 0.5;
+          const ang = (c.quills === 'fanUp' ? -3.0 + f * 1.8 : -2.5 - f * 0.9);
+          const L = (c.quillLen || 34);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang + 1.4) * 8, HEAD_Y + Math.sin(ang + 1.4) * 8);
+          ctx.lineTo(Math.cos(ang) * L, HEAD_Y + Math.sin(ang) * L);
+          ctx.lineTo(Math.cos(ang - 1.4) * 8, HEAD_Y + Math.sin(ang - 1.4) * 8);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.beginPath(); ctx.ellipse(0, BODY_Y, bodyRX, BODY_RY, 0, 0, 6.2832); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = c.skin;
+        ctx.beginPath(); ctx.ellipse(8.8, HEAD_Y + 4.6, 11.4, 9.3, 0, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
 
     /* ----- כדור סיבוב ----- */
     if (anim === 'roll' || anim === 'jump') {
@@ -572,7 +705,8 @@
     ctx.translate(0, bob * 0.35);
 
     /* ----- שכבה אחורית ----- */
-    if (c.twinTails) twinTails(ctx, c, t, speed);
+    if (c.twinTails) twinTails(ctx, c, t, speed, o.fly === 'hover');
+    c._flap = o.fly === 'slowFall' ? Math.sin(t * 16) * 0.42 : 0;
     hairBack(ctx, c);
 
     /* ----- יד אחורית ----- */
@@ -580,7 +714,13 @@
     if (anim === 'run') armB = -1.15;
     else if (anim === 'skid') armB = -0.5;
     else if (anim === 'hurt') armB = -2.0;
-    glove(ctx, -12 + Math.cos(armB) * -2, BODY_Y + 2 + Math.sin(armB) * 4, 5.2, armB, c, c.mitts);
+    if (o.fly === 'glide') armB = -1.75;          /* נאקלס פורש ידיים */
+    if (o.fly === 'float') armB = -1.25;
+    {
+      const gx = -15 + Math.cos(armB) * -2, gy = BODY_Y + 2 + Math.sin(armB) * 4;
+      arm(ctx, c, -7, BODY_Y - 5, gx, gy);
+      glove(ctx, gx, gy, 5.9, armB, c, c.mitts);
+    }
 
     /* ----- רגליים ----- */
     const legY = FOOT_Y;
@@ -614,7 +754,7 @@
 
     /* ----- גוף ----- */
     U.ellipse(ctx, 0, BODY_Y, bodyRX, BODY_RY, 0);
-    fo(ctx, lit(ctx, c.body, -bodyRX, BODY_Y - BODY_RY, bodyRX * 0.7, BODY_Y + BODY_RY), 2.1);
+    fo(ctx, lit(ctx, c.body, -bodyRX, BODY_Y - BODY_RY, bodyRX * 0.7, BODY_Y + BODY_RY), 2.6);
 
     if (c.bellyStyle === 'crescent') {
       ctx.beginPath();
@@ -632,18 +772,22 @@
 
     /* פרוות חזה (שאדו / סילבר) */
     if (c.ruff) {
-      const y0 = BODY_Y - 7;
+      const y0 = BODY_Y - 6;
+      /* קווצות פרווה מעוגלות שמצטברות לצווארון */
       ctx.beginPath();
-      ctx.moveTo(-8, y0);
-      ctx.lineTo(-5.5, y0 + 9);
-      ctx.lineTo(-2.5, y0 + 2);
-      ctx.lineTo(0.5, y0 + 11);
-      ctx.lineTo(3.5, y0 + 3);
-      ctx.lineTo(6.5, y0 + 9);
-      ctx.lineTo(9, y0 - 1);
-      ctx.quadraticCurveTo(1, y0 - 6, -8, y0);
+      ctx.moveTo(-9.5, y0 + 1);
+      ctx.quadraticCurveTo(-9, y0 + 11, -5, y0 + 8);
+      ctx.quadraticCurveTo(-3.5, y0 + 14, -0.5, y0 + 9);
+      ctx.quadraticCurveTo(1.5, y0 + 15, 4.5, y0 + 8);
+      ctx.quadraticCurveTo(7, y0 + 12, 9.5, y0 + 4);
+      ctx.quadraticCurveTo(11, y0 - 2, 4, y0 - 5);
+      ctx.quadraticCurveTo(-3, y0 - 7, -9.5, y0 + 1);
       ctx.closePath();
-      fo(ctx, c.ruff, 1.5, 'rgba(34,30,66,.45)');
+      fo(ctx, c.ruff, 2.0, 'rgba(34,30,66,.55)');
+      ctx.save();
+      ctx.globalAlpha = 0.26; ctx.fillStyle = '#96a0be';
+      ctx.beginPath(); ctx.ellipse(0, y0 + 9.5, 8.4, 3.4, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
     }
 
     /* שמלה */
@@ -687,8 +831,14 @@
     if (anim === 'run') armF = -0.95;
     else if (anim === 'skid') armF = 0.9;
     else if (anim === 'hurt') armF = -2.4;
+    if (o.fly === 'glide') armF = -0.35;
+    if (o.fly === 'float') armF = -0.75;
     if (o.armUp) {
-      glove(ctx, 9, HEAD_Y - 6 - Math.abs(Math.sin(t * 4)) * 5, 5.7, 0.6, c, c.mitts);
+      {
+        const gy = HEAD_Y - 6 - Math.abs(Math.sin(t * 4)) * 5;
+        arm(ctx, c, 7, BODY_Y - 5, 9, gy);
+        glove(ctx, 9, gy, 6.4, 0.6, c, c.mitts);
+      }
     } else if (o.hammer && id === 'amy') {
       ctx.save();
       ctx.translate(13, BODY_Y + 1); ctx.rotate(-0.75 + Math.sin(t * 2.6) * 0.1);
@@ -703,9 +853,27 @@
       ctx.fillStyle = 'rgba(255,255,255,.6)';
       ctx.fillRect(-11, -11, 22, 3.4);
       ctx.restore();
-      glove(ctx, 11, BODY_Y + 2, 5.7, 0, c);
+      arm(ctx, c, 7, BODY_Y - 5, 11, BODY_Y + 2);
+      glove(ctx, 11, BODY_Y + 2, 6.4, 0, c);
     } else {
-      glove(ctx, 10.5 + Math.cos(armF) * 2, BODY_Y + 2 + Math.sin(armF) * 4, 5.7, armF * 0.5, c, c.mitts);
+      {
+        const gx = 11 + Math.cos(armF) * 2, gy = BODY_Y + 2 + Math.sin(armF) * 4;
+        arm(ctx, c, 7, BODY_Y - 5, gx, gy);
+        glove(ctx, gx, gy, 6.4, armF * 0.5, c, c.mitts);
+      }
+    }
+
+    /* ----- הילה פסיכית של סילבר ----- */
+    if (o.fly === 'float') {
+      ctx.save();
+      ctx.globalAlpha = 0.30 + Math.sin(t * 9) * 0.10;
+      const ag = ctx.createRadialGradient(0, BODY_Y - 4, 10, 0, BODY_Y - 4, 46);
+      ag.addColorStop(0, 'rgba(120,240,255,0)');
+      ag.addColorStop(0.7, 'rgba(120,240,255,.35)');
+      ag.addColorStop(1, 'rgba(160,250,255,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(0, BODY_Y - 4, 46, 0, 6.2832); ctx.fill();
+      ctx.restore();
     }
 
     /* ----- צ'יז מרחף ליד קרים ----- */

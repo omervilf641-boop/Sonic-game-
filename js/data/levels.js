@@ -133,13 +133,12 @@
     L.badnik('crab', 2020, G0, 90);
 
     /* בור עם פלטפורמות */
-    L.ground(2130, G0, 40);
-    L.jumpThrough(2250, G0 - 70, 130);
-    L.ringLine(2280, G0 - 120, 3);
-    L.jumpThrough(2460, G0 - 130, 130);
-    L.ringLine(2490, G0 - 180, 3);
-    L.jumpThrough(2670, G0 - 70, 130);
-    L.badnik('buzzer', 2560, G0 - 230, 120);
+    L.ground(2130, G0, 60);
+    L.jumpThrough(2220, G0 - 70, 240);
+    L.ringLine(2270, G0 - 120, 4);
+    L.jumpThrough(2520, G0 - 140, 240);
+    L.ringLine(2570, G0 - 190, 4);
+    L.badnik('buzzer', 2620, G0 - 250, 120);
     L.ground(2810, G0, 520);
 
     /* קפיץ אל גבוה */
@@ -194,15 +193,13 @@
     L.spike(980, G0, 80);
     L.ringArc(980, G0 - 120, 5, 46);
 
-    /* מדרגות עולות */
-    L.plat(1230, G0 - 60, 130, 24);
-    L.plat(1420, G0 - 130, 130, 24);
-    L.plat(1610, G0 - 200, 130, 24);
-    L.ringLine(1260, G0 - 110, 3);
-    L.ringLine(1450, G0 - 180, 3);
-    L.ringLine(1640, G0 - 250, 3);
-    L.badnik('buzzer', 1520, G0 - 320, 140);
-    L.ground(1780, G0 - 200, 300);
+    /* רמפה עולה — אפשר לטוס עליה עם ההאצה במקום ליפול לבור */
+    L.slope(1180, G0, G0 - 200, 440);
+    L.ground(1620, G0 - 200, 460);
+    L.ringLine(1280, G0 - 120, 3);
+    L.ringLine(1440, G0 - 190, 3);
+    L.ringLine(1630, G0 - 260, 3);
+    L.badnik('buzzer', 1500, G0 - 330, 140);
     L.itemBox(1900, G0 - 200, 'ring');
     L.checkpoint(2010, G0 - 200);
 

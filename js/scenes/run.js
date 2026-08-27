@@ -95,7 +95,10 @@
           this.built += tpl.w;
           this.chunkIndex++;
         }
-        /* ניקוי מאחור */
+        /* ניקוי מאחור — פעם בכמה זמן, לא בכל פריים */
+        this.pruneT = (this.pruneT || 0) - (G.Engine.dt || 0);
+        if (this.pruneT > 0) return;
+        this.pruneT = 0.75;
         const back = px - 1400;
         const W = this.L.world;
         W.solids = W.solids.filter(s => s.x + s.w > back);

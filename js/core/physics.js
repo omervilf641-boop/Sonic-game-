@@ -133,7 +133,12 @@
       this.squash = 0;
       this.wasGrounded = false;
       this.stepT = 0;
-      this.trail = [];
+      if (!this.trail) {
+        this.trail = [];
+        for (let i = 0; i < 4; i++) this.trail.push({ life: 0, x: 0, y: 0, f: 1, a: 0, st: 'stand', sp: 0 });
+      }
+      for (const g of this.trail) g.life = 0;
+      this.trailHead = 0;
       this.onMover = null;
     }
 
@@ -145,10 +150,6 @@
       if (this.invuln > 0 || this.opt.invincible || this.winT > 0) return false;
       if (this.shield) {
         this.shield = false;
-      this.squash = 0;
-      this.wasGrounded = false;
-      this.stepT = 0;
-      this.trail = [];
         this.invuln = 1.5;
         this.controlLock = 0.2;
         this.vx = (this.x < fromX ? -1 : 1) * 160;
@@ -377,12 +378,13 @@
 
       /* ----- שובל תנועה במהירות גבוהה ----- */
       if (spd0 > 430) {
-        this.trail.push({ x: this.x, y: this.y, f: this.facing, a: this.animT, st: this.state, sp: this.spin, life: 0.19 });
-        if (this.trail.length > 5) this.trail.shift();
+        const g = this.trail[this.trailHead];
+        this.trailHead = (this.trailHead + 1) % this.trail.length;
+        g.x = this.x; g.y = this.y; g.f = this.facing; g.a = this.animT;
+        g.st = this.state; g.sp = this.spin; g.life = 0.19;
       }
-      for (let i = this.trail.length - 1; i >= 0; i--) {
-        this.trail[i].life -= dt;
-        if (this.trail[i].life <= 0) this.trail.splice(i, 1);
+      for (let i = 0; i < this.trail.length; i++) {
+        if (this.trail[i].life > 0) this.trail[i].life -= dt;
       }
 
       /* ----- גבולות ----- */
@@ -497,15 +499,16 @@
     /* ------------- ציור ------------- */
     draw(ctx, t) {
       /* שובל תנועה */
-      if (this.trail.length && this.invuln <= 0) {
+      if (this.invuln <= 0) {
         ctx.save();
         for (const g of this.trail) {
+          if (g.life <= 0) continue;
           ctx.globalAlpha = 0.16 * (g.life / 0.19);
           const a2 = g.st === 'stand' ? 'idle' : g.st;
           G.Art.char(ctx, this.opt.charId || 'sonic', g.x, g.y, {
             t: g.a, anim: (a2 === 'roll' || a2 === 'jump') ? 'roll' : a2,
-            facing: g.f, speed: Math.abs(this.vx), spin: g.sp,
-            scale: this.opt.scale || 1, shadow: false
+            facing: g.f, spin: g.sp,
+            scale: this.opt.scale || 1, shadow: false, ghost: true
           });
         }
         ctx.restore();
@@ -520,6 +523,7 @@
         spin: this.spin,
         scale: this.opt.scale || 1,
         squash: this.squash,
+        fly: (this.hovering || this.gliding) ? this.opt.ability : null,
         armUp: this.state === 'win',
         smile: this.state === 'win' ? 'big' : null,
         shadowA: this.grounded ? 0.24 : 0.12
