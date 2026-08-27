@@ -40,7 +40,11 @@
 
         this.musicGain = this.ctx.createGain();
         this.musicGain.gain.value = 0.30;
-        this.musicGain.connect(this.master);
+        this.musicFilter = this.ctx.createBiquadFilter();
+        this.musicFilter.type = 'lowpass';
+        this.musicFilter.frequency.value = 16000;
+        this.musicGain.connect(this.musicFilter);
+        this.musicFilter.connect(this.master);
 
         this.sfxGain = this.ctx.createGain();
         this.sfxGain.gain.value = 0.55;
@@ -55,6 +59,14 @@
         this.ready = true;
         if (this._pendingTrack) { const t = this._pendingTrack; this._pendingTrack = null; this.music(t); }
       } catch (e) { /* אין סאונד — לא נורא */ }
+    },
+
+    /* מוזיקה עמומה כשהמשחק מושהה */
+    muffle(on) {
+      if (!this.ready || !this.musicFilter) return;
+      const t = this.ctx.currentTime;
+      this.musicFilter.frequency.cancelScheduledValues(t);
+      this.musicFilter.frequency.setTargetAtTime(on ? 520 : 16000, t, 0.08);
     },
 
     setMuted(m) {
@@ -137,6 +149,8 @@
           this._osc('square', 480, 560, 0.05, 0.11); break;
         case 'back':
           this._osc('square', 520, 300, 0.10, 0.14); break;
+        case 'step':
+          this._noise(0.05, 0.07, 2600, 900); break;
         case 'blip':
           this._osc('square', 880, 880, 0.03, 0.07); break;
         case 'checkpoint':

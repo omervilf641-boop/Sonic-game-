@@ -96,6 +96,7 @@
   /* ---------- ערכות עולם ---------- */
   G.THEMES = {
     greenhill: {
+      light: '#ffe9a8', lightA: 0.07, fg: 'grass',
       grass: true,
       name: 'גבעות ירוקות',
       sky: ['#4fc3f7', '#8fe3ff', '#d6f6ff'],
@@ -110,6 +111,7 @@
       accent: '#ffd447'
     },
     factory: {
+      light: '#ff7a3d', lightA: 0.11, fg: 'pipe',
       name: 'מפעל אגמן',
       sky: ['#2a1f4d', '#54306b', '#8b3f6a'],
       sun: '#ff9a6a',
@@ -123,6 +125,7 @@
       accent: '#ff7a3d'
     },
     skyzone: {
+      light: '#cfe9ff', lightA: 0.06, fg: 'cloud',
       grass: true,
       name: 'איי השמיים',
       sky: ['#1a4fa0', '#5aa9e6', '#bfe8ff'],
@@ -137,20 +140,22 @@
       accent: '#ffd447'
     },
     forest: {
+      light: '#8ef0a8', lightA: 0.11, fg: 'leaf',
       grass: true,
       name: 'יער הלחש',
       sky: ['#1d5c46', '#3d9b6b', '#9fe0a8'],
       sun: '#e8ffb0',
       farHill: '#17654a', farHill2: '#0f4d38',
       midHill: '#1f7d55', midHill2: '#166043',
-      groundTop: '#43b878', groundTop2: '#2b8a58',
-      dirt: '#7a5a34', dirt2: '#5c4326', dirtLine: '#42301b',
+      groundTop: '#4fc984', groundTop2: '#319961',
+      dirt: '#856239', dirt2: '#63482a', dirtLine: '#46331d',
       tree: '#14523b', trunk: '#6b4423',
       cloud: 'rgba(200,255,220,.35)',
       water: '#2f8f9b',
       accent: '#8ef0a8'
     },
     ice: {
+      light: '#a8dcff', lightA: 0.11, fg: 'ice',
       snowTop: true,
       name: 'פסגת הקרח',
       sky: ['#173a72', '#4b86c9', '#cfe9ff'],
@@ -165,19 +170,21 @@
       accent: '#a8ecff'
     },
     lava: {
+      light: '#ff8a2e', lightA: 0.11, fg: 'ember',
       name: 'הר האש',
       sky: ['#3a0d18', '#8c2415', '#e8631f'],
       sun: '#ffd08a',
       farHill: '#4a1c18', farHill2: '#33110f',
       midHill: '#63241c', midHill2: '#471813',
-      groundTop: '#7a3324', groundTop2: '#5a2318',
-      dirt: '#4a201a', dirt2: '#331410', dirtLine: '#210b09',
+      groundTop: '#a8543a', groundTop2: '#7d3623',
+      dirt: '#5e2a1e', dirt2: '#3f1913', dirtLine: '#2a0d0a',
       tree: '#6b2a1d', trunk: '#4a201a',
       cloud: 'rgba(255,140,60,.25)',
       water: '#ff6a1f',
       accent: '#ff9a3d'
     },
     space: {
+      light: '#8aa8ff', lightA: 0.13, fg: 'panel',
       name: 'תחנת החלל',
       sky: ['#05061a', '#12153f', '#2a2166'],
       sun: '#ffe9a8',

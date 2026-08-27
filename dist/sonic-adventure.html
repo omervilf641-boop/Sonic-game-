@@ -497,7 +497,11 @@ window.G = window.G || {};
 
         this.musicGain = this.ctx.createGain();
         this.musicGain.gain.value = 0.30;
-        this.musicGain.connect(this.master);
+        this.musicFilter = this.ctx.createBiquadFilter();
+        this.musicFilter.type = 'lowpass';
+        this.musicFilter.frequency.value = 16000;
+        this.musicGain.connect(this.musicFilter);
+        this.musicFilter.connect(this.master);
 
         this.sfxGain = this.ctx.createGain();
         this.sfxGain.gain.value = 0.55;
@@ -512,6 +516,14 @@ window.G = window.G || {};
         this.ready = true;
         if (this._pendingTrack) { const t = this._pendingTrack; this._pendingTrack = null; this.music(t); }
       } catch (e) { /* אין סאונד — לא נורא */ }
+    },
+
+    /* מוזיקה עמומה כשהמשחק מושהה */
+    muffle(on) {
+      if (!this.ready || !this.musicFilter) return;
+      const t = this.ctx.currentTime;
+      this.musicFilter.frequency.cancelScheduledValues(t);
+      this.musicFilter.frequency.setTargetAtTime(on ? 520 : 16000, t, 0.08);
     },
 
     setMuted(m) {
@@ -594,6 +606,8 @@ window.G = window.G || {};
           this._osc('square', 480, 560, 0.05, 0.11); break;
         case 'back':
           this._osc('square', 520, 300, 0.10, 0.14); break;
+        case 'step':
+          this._noise(0.05, 0.07, 2600, 900); break;
         case 'blip':
           this._osc('square', 880, 880, 0.03, 0.07); break;
         case 'checkpoint':
@@ -1242,8 +1256,8 @@ window.G = window.G || {};
       if (this.paused === p) return;
       this.paused = p;
       this.pauseSel = 0;
-      if (p) { G.Audio.sfx('back'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.10; }
-      else { G.Audio.sfx('select'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.30; }
+      if (p) { G.Audio.sfx('back'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.14; G.Audio.muffle(true); }
+      else { G.Audio.sfx('select'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.30; G.Audio.muffle(false); }
     },
 
     _pauseMenu() {
@@ -1486,6 +1500,7 @@ window.G = window.G || {};
   /* ---------- ערכות עולם ---------- */
   G.THEMES = {
     greenhill: {
+      light: '#ffe9a8', lightA: 0.07, fg: 'grass',
       grass: true,
       name: 'גבעות ירוקות',
       sky: ['#4fc3f7', '#8fe3ff', '#d6f6ff'],
@@ -1500,6 +1515,7 @@ window.G = window.G || {};
       accent: '#ffd447'
     },
     factory: {
+      light: '#ff7a3d', lightA: 0.11, fg: 'pipe',
       name: 'מפעל אגמן',
       sky: ['#2a1f4d', '#54306b', '#8b3f6a'],
       sun: '#ff9a6a',
@@ -1513,6 +1529,7 @@ window.G = window.G || {};
       accent: '#ff7a3d'
     },
     skyzone: {
+      light: '#cfe9ff', lightA: 0.06, fg: 'cloud',
       grass: true,
       name: 'איי השמיים',
       sky: ['#1a4fa0', '#5aa9e6', '#bfe8ff'],
@@ -1527,20 +1544,22 @@ window.G = window.G || {};
       accent: '#ffd447'
     },
     forest: {
+      light: '#8ef0a8', lightA: 0.11, fg: 'leaf',
       grass: true,
       name: 'יער הלחש',
       sky: ['#1d5c46', '#3d9b6b', '#9fe0a8'],
       sun: '#e8ffb0',
       farHill: '#17654a', farHill2: '#0f4d38',
       midHill: '#1f7d55', midHill2: '#166043',
-      groundTop: '#43b878', groundTop2: '#2b8a58',
-      dirt: '#7a5a34', dirt2: '#5c4326', dirtLine: '#42301b',
+      groundTop: '#4fc984', groundTop2: '#319961',
+      dirt: '#856239', dirt2: '#63482a', dirtLine: '#46331d',
       tree: '#14523b', trunk: '#6b4423',
       cloud: 'rgba(200,255,220,.35)',
       water: '#2f8f9b',
       accent: '#8ef0a8'
     },
     ice: {
+      light: '#a8dcff', lightA: 0.11, fg: 'ice',
       snowTop: true,
       name: 'פסגת הקרח',
       sky: ['#173a72', '#4b86c9', '#cfe9ff'],
@@ -1555,19 +1574,21 @@ window.G = window.G || {};
       accent: '#a8ecff'
     },
     lava: {
+      light: '#ff8a2e', lightA: 0.11, fg: 'ember',
       name: 'הר האש',
       sky: ['#3a0d18', '#8c2415', '#e8631f'],
       sun: '#ffd08a',
       farHill: '#4a1c18', farHill2: '#33110f',
       midHill: '#63241c', midHill2: '#471813',
-      groundTop: '#7a3324', groundTop2: '#5a2318',
-      dirt: '#4a201a', dirt2: '#331410', dirtLine: '#210b09',
+      groundTop: '#a8543a', groundTop2: '#7d3623',
+      dirt: '#5e2a1e', dirt2: '#3f1913', dirtLine: '#2a0d0a',
       tree: '#6b2a1d', trunk: '#4a201a',
       cloud: 'rgba(255,140,60,.25)',
       water: '#ff6a1f',
       accent: '#ff9a3d'
     },
     space: {
+      light: '#8aa8ff', lightA: 0.13, fg: 'panel',
       name: 'תחנת החלל',
       sky: ['#05061a', '#12153f', '#2a2166'],
       sun: '#ffe9a8',
@@ -1599,6 +1620,15 @@ window.G = window.G || {};
   const HEAD_Y = -49, HEAD_R = 16.5;
   const BODY_Y = -29, BODY_RY = 11;
   const HIP_Y = -19, FOOT_Y = -6;
+
+  /* מילוי עם הצללה עדינה — נותן לדמות נפח במקום מראה שטוח */
+  function lit(ctx, col, x0, y0, x1, y1) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, U.shade(col, 0.30));
+    g.addColorStop(0.50, col);
+    g.addColorStop(1, U.shade(col, -0.26));
+    return g;
+  }
 
   function fo(ctx, fill, lw, stroke) {
     ctx.fillStyle = fill; ctx.fill();
@@ -1756,7 +1786,7 @@ window.G = window.G || {};
       ctx.lineTo(-sz * 0.72, sz * 0.40);
       ctx.quadraticCurveTo(-sz * 1.08, sz * 0.06, -sz * 0.78, -sz * 0.62);
       ctx.closePath();
-      fo(ctx, c.shoe, 1.9);
+      fo(ctx, lit(ctx, c.shoe, -sz, -sz, sz, sz * 0.5), 1.9);
       ctx.beginPath();
       ctx.moveTo(-sz * 0.56, -sz * 0.10); ctx.lineTo(sz * 1.06, -sz * 0.08);
       ctx.lineTo(sz * 1.00, sz * 0.20); ctx.lineTo(-sz * 0.60, sz * 0.20);
@@ -1790,7 +1820,11 @@ window.G = window.G || {};
       ctx.closePath();
     };
     path();
-    fo(ctx, fill, 1.9);
+    const qg = ctx.createLinearGradient(bx, by, tx, ty);
+    qg.addColorStop(0, U.shade(fill, -0.20));
+    qg.addColorStop(0.45, fill);
+    qg.addColorStop(1, U.shade(fill, 0.28));
+    fo(ctx, qg, 1.9);
     if (stripe) {
       ctx.save();
       path(); ctx.clip();
@@ -1976,11 +2010,24 @@ window.G = window.G || {};
     ears(ctx, c);
 
     U.ellipse(ctx, 0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0);
-    fo(ctx, c.body, 2.1);
+    fo(ctx, lit(ctx, c.body, -HEAD_R, HEAD_Y - HEAD_R, HEAD_R * 0.7, HEAD_Y + HEAD_R), 2.1);
+    /* אור שפה בקצה העליון */
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.clip();
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 4.0; ctx.strokeStyle = U.shade(c.body, 0.62);
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R - 1.6, HEAD_R * 0.96 - 1.6, 0, 3.5, 5.6);
+    ctx.stroke();
+    ctx.restore();
 
     /* חוטם */
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.clip();
+    ctx.globalAlpha = 0.16; ctx.fillStyle = '#0a0820';
+    ctx.beginPath(); ctx.ellipse(9.5, HEAD_Y + 8, 15, 12, -0.05, 0, 6.2832); ctx.fill();
+    ctx.restore();
     U.ellipse(ctx, 9.5, HEAD_Y + 5, 12.6, 10.2, -0.05);
-    fo(ctx, c.skin, 1.9);
+    fo(ctx, lit(ctx, c.skin, 0, HEAD_Y - 5, 20, HEAD_Y + 15), 1.9);
     ctx.save(); ctx.globalAlpha = 0.32;
     U.ellipse(ctx, 7, HEAD_Y + 1.5, 6.2, 3.4, -0.34); fo(ctx, '#ffffff', 0);
     ctx.restore();
@@ -2114,6 +2161,10 @@ window.G = window.G || {};
     ctx.translate(x, y);
     if (o.shadow !== false) { ctx.save(); ctx.scale(s, s); shadow(ctx, 18, o.shadowA); ctx.restore(); }
     ctx.scale(s * facing, s);
+    if (o.squash) {
+      const q = U.clamp(o.squash, -0.55, 0.55);
+      ctx.scale(1 + q * 0.34, 1 - q * 0.34);
+    }
     if (o.tilt) ctx.rotate(o.tilt);
 
     /* ----- כדור סיבוב ----- */
@@ -2172,7 +2223,7 @@ window.G = window.G || {};
 
     /* ----- גוף ----- */
     U.ellipse(ctx, 0, BODY_Y, bodyRX, BODY_RY, 0);
-    fo(ctx, c.body, 2.1);
+    fo(ctx, lit(ctx, c.body, -bodyRX, BODY_Y - BODY_RY, bodyRX * 0.7, BODY_Y + BODY_RY), 2.1);
 
     if (c.bellyStyle === 'crescent') {
       ctx.beginPath();
@@ -3501,6 +3552,116 @@ window.G = window.G || {};
     }
   };
 
+
+  /* ============================================================
+     שכבת חזית — עוברת לפני השחקן ונותנת עומק ותחושת מהירות
+     נמשכת בקואורדינטות מסך, אחרי שהעולם צויר.
+     ============================================================ */
+  BG.foreground = function (ctx, themeName, camX, camY, t) {
+    const th = G.THEMES[themeName] || G.THEMES.greenhill;
+    const kind = th.fg || 'grass';
+    const par = 1.42;
+    const ox = camX * par;
+    const py = (camY || 0) * 0.30;
+    const sp = 340;
+    const i0 = Math.floor((ox - 320) / sp), i1 = Math.ceil((ox + G.W + 320) / sp);
+
+    ctx.save();
+    ctx.translate(0, -py);
+    for (let i = i0; i <= i1; i++) {
+      const x = i * sp + hash(i, 101) * sp * 0.7 - ox;
+      const sc = 0.85 + hash(i, 102) * 0.8;
+      const yBase = G.H + 26 + hash(i, 103) * 30;
+      ctx.save();
+      ctx.translate(x, yBase);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = 0.30 + hash(i, 104) * 0.16;
+
+      if (kind === 'grass' || kind === 'leaf') {
+        const col = kind === 'leaf' ? U.shade(th.tree, -0.55) : U.shade(th.groundTop2, -0.62);
+        const n = 5;
+        /* שתי מעברות — הרחבה חיוורת יוצרת קצה רך בלי מסנן יקר */
+        for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = col;
+        const grow = pass === 0 ? 5 : 0;
+        const oldA = ctx.globalAlpha;
+        if (pass === 0) ctx.globalAlpha = oldA * 0.45;
+        for (let k = 0; k < n; k++) {
+          const bx = (k - n / 2) * 34 + hash(i * 31 + k, 105) * 18;
+          const h = 44 + hash(i * 31 + k, 106) * 54;
+          const lean = (hash(i * 31 + k, 107) - 0.5) * 34 + Math.sin(t * 1.1 + i + k) * 6;
+          ctx.beginPath();
+          ctx.moveTo(bx - 24 - grow, 6);
+          ctx.quadraticCurveTo(bx - 20 + lean * 0.4, -h * 0.85 - grow, bx + lean, -h - grow);
+          ctx.quadraticCurveTo(bx + 22 + lean * 0.4, -h * 0.8 - grow, bx + 26 + grow, 6);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.globalAlpha = oldA;
+        }
+      } else if (kind === 'ice') {
+        ctx.fillStyle = U.shade(th.groundTop2, -0.34);
+        for (let k = 0; k < 4; k++) {
+          const bx = (k - 2) * 40 + hash(i * 31 + k, 105) * 24;
+          const h = 70 + hash(i * 31 + k, 106) * 80;
+          ctx.beginPath();
+          ctx.moveTo(bx - 26, 0); ctx.lineTo(bx + (hash(i + k, 108) - 0.5) * 20, -h);
+          ctx.lineTo(bx + 26, 0); ctx.closePath(); ctx.fill();
+        }
+      } else if (kind === 'ember') {
+        ctx.fillStyle = U.shade(th.midHill2, -0.45);
+        ctx.beginPath();
+        ctx.moveTo(-90, 0);
+        ctx.quadraticCurveTo(-52, -96, -8, -60);
+        ctx.quadraticCurveTo(30, -128, 62, -44);
+        ctx.quadraticCurveTo(84, -66, 96, 0);
+        ctx.closePath(); ctx.fill();
+      } else if (kind === 'pipe' || kind === 'panel') {
+        ctx.fillStyle = U.shade(th.dirt2, -0.42);
+        const w = 46 + hash(i, 109) * 40;
+        const h = 90 + hash(i, 110) * 120;
+        ctx.fillRect(-w / 2, -h, w, h);
+        ctx.fillStyle = U.shade(th.dirt2, -0.18);
+        for (let k = 0; k < 4; k++) ctx.fillRect(-w / 2 - 7, -h + 18 + k * 34, w + 14, 10);
+      } else if (kind === 'cloud') {
+        ctx.fillStyle = U.rgba('#ffffff', 0.55);
+        ctx.beginPath();
+        ctx.ellipse(0, -30, 110, 40, 0, 0, 6.2832);
+        ctx.ellipse(-80, -14, 66, 28, 0, 0, 6.2832);
+        ctx.ellipse(78, -18, 60, 26, 0, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  /* ============================================================
+     תאורת אווירה + ויניאטה — נותנות לכל עולם מזג אוויר משלו
+     ============================================================ */
+  BG.ambientLight = function (ctx, themeName, opt) {
+    const th = G.THEMES[themeName] || G.THEMES.greenhill;
+    opt = opt || {};
+    const a = (th.lightA == null ? 0.08 : th.lightA) * (opt.strength == null ? 1 : opt.strength);
+    if (a > 0.001) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.globalAlpha = a;
+      ctx.fillStyle = th.light || '#ffffff';
+      ctx.fillRect(0, 0, G.W, G.H);
+      ctx.restore();
+    }
+    if (opt.vignette !== false) {
+      ctx.save();
+      const g = ctx.createRadialGradient(G.W / 2, G.H * 0.46, G.H * 0.34, G.W / 2, G.H * 0.5, G.W * 0.74);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.68, 'rgba(0,0,0,0.06)');
+      g.addColorStop(1, 'rgba(6,8,24,0.34)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, G.W, G.H);
+      ctx.restore();
+    }
+  };
+
   /* ---------- ציור קרקע (משמש את השלבים) ---------- */
   BG.groundBlock = function (ctx, x, y, w, h, th, opt) {
     opt = opt || {};
@@ -3757,9 +3918,45 @@ window.G = window.G || {};
     ctx.restore();
   };
 
+  /* קונפטי חגיגי — דטרמיניסטי, בקואורדינטות מסך */
+  UI.confetti = function (ctx, t, alpha) {
+    const COL = ['#ffd447', '#63e8ff', '#ff7ab8', '#8effc0', '#ffffff', '#ff9a3d'];
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    for (let i = 0; i < 70; i++) {
+      const seed = i * 2654435761 % 1000 / 1000;
+      const seed2 = (i * 40503) % 997 / 997;
+      const sp = 90 + seed2 * 160;
+      const x = U.wrap(seed * G.W + Math.sin(t * 1.2 + i) * 26, G.W);
+      const y = U.wrap(seed2 * G.H + t * sp, G.H + 60) - 30;
+      const sz = 5 + seed2 * 7;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(t * (2 + seed * 4) + i);
+      ctx.fillStyle = COL[i % COL.length];
+      ctx.fillRect(-sz / 2, -sz / 4, sz, sz / 2);
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
   /* כרטיס תוצאה */
   UI.resultCard = function (ctx, o) {
     const w = 520, h = 300, x = (G.W - w) / 2, y = (G.H - h) / 2 - 10;
+    if (o.k != null && o.k < 1) {
+      const e = U.easeOutBack(U.clamp(o.k, 0, 1));
+      ctx.save();
+      ctx.translate(G.W / 2, G.H / 2 - 10);
+      ctx.scale(0.72 + e * 0.28, 0.72 + e * 0.28);
+      ctx.translate(-G.W / 2, -(G.H / 2 - 10));
+      UI._card(ctx, o, x, y, w, h);
+      ctx.restore();
+      return;
+    }
+    UI._card(ctx, o, x, y, w, h);
+  };
+
+  UI._card = function (ctx, o, x, y, w, h) {
     UI.panel(ctx, x, y, w, h, o.color || '#16215a');
     U.text(ctx, o.title, G.W / 2, y + 48, { size: 38, color: '#ffd447' });
     (o.rows || []).forEach((r, i) => {
@@ -3905,6 +4102,10 @@ window.G = window.G || {};
       this.gliding = false;
       this.hovering = false;
       this.shield = false;
+      this.squash = 0;
+      this.wasGrounded = false;
+      this.stepT = 0;
+      this.trail = [];
       this.onMover = null;
     }
 
@@ -3916,6 +4117,10 @@ window.G = window.G || {};
       if (this.invuln > 0 || this.opt.invincible || this.winT > 0) return false;
       if (this.shield) {
         this.shield = false;
+      this.squash = 0;
+      this.wasGrounded = false;
+      this.stepT = 0;
+      this.trail = [];
         this.invuln = 1.5;
         this.controlLock = 0.2;
         this.vx = (this.x < fromX ? -1 : 1) * 160;
@@ -4038,6 +4243,7 @@ window.G = window.G || {};
         this.grounded = false;
         this.coyote = 0; this.buffer = 0;
         jumpPress = false;          /* הקפיצה צרכה את הלחיצה — היכולת האווירית לא תגנוב אותה */
+        this.squash = -0.30;
         this.jumpHeld = true;
         this.noCut = false;
         this.state = 'jump';
@@ -4109,11 +4315,47 @@ window.G = window.G || {};
       this.vy = Math.min(this.vy + g * dt, P.MAX_FALL);
 
       /* ----- תזוזה ----- */
+      const vyBefore = this.vy;
+      const wasG = this.grounded;
       this.moveX(this.vx * dt);
       this.moveY(this.vy * dt);
 
       /* ----- קרקע ומדרונות ----- */
       this.snapGround(dt);
+
+      /* ----- מעיכה ומתיחה ----- */
+      if (this.grounded && !wasG && vyBefore > 240) {
+        this.squash = Math.min(0.5, vyBefore / 1500);
+        G.Engine.particles.burst(this.x, this.y, Math.min(10, 3 + vyBefore / 140), {
+          kind: 'puff', color: 'rgba(255,255,255,.6)', speedMax: 130, lifeMax: 0.4,
+          sizeMin: 3, sizeMax: 8, g: 100, angle: -Math.PI / 2, spread: 1.5
+        });
+        if (vyBefore > 560) { G.Audio.sfx('thud'); G.Engine.shake(3.5, 0.14); }
+      } else if (!this.grounded && this.vy < -300) {
+        this.squash = Math.max(this.squash, -0.22);
+      }
+      this.squash = U.approach(this.squash, 0, dt * 3.4);
+      this.wasGrounded = this.grounded;
+
+      /* ----- צעדים ----- */
+      const spd0 = Math.abs(this.vx);
+      if (this.grounded && spd0 > 60 && this.state !== 'roll') {
+        this.stepT -= dt;
+        if (this.stepT <= 0) {
+          this.stepT = U.clamp(52 / Math.max(60, spd0), 0.07, 0.4);
+          G.Audio.sfx('step');
+        }
+      } else this.stepT = 0;
+
+      /* ----- שובל תנועה במהירות גבוהה ----- */
+      if (spd0 > 430) {
+        this.trail.push({ x: this.x, y: this.y, f: this.facing, a: this.animT, st: this.state, sp: this.spin, life: 0.19 });
+        if (this.trail.length > 5) this.trail.shift();
+      }
+      for (let i = this.trail.length - 1; i >= 0; i--) {
+        this.trail[i].life -= dt;
+        if (this.trail[i].life <= 0) this.trail.splice(i, 1);
+      }
 
       /* ----- גבולות ----- */
       if (this.x < w.bounds.x0 + P.W / 2) { this.x = w.bounds.x0 + P.W / 2; if (this.vx < 0) this.vx = 0; }
@@ -4226,6 +4468,20 @@ window.G = window.G || {};
 
     /* ------------- ציור ------------- */
     draw(ctx, t) {
+      /* שובל תנועה */
+      if (this.trail.length && this.invuln <= 0) {
+        ctx.save();
+        for (const g of this.trail) {
+          ctx.globalAlpha = 0.16 * (g.life / 0.19);
+          const a2 = g.st === 'stand' ? 'idle' : g.st;
+          G.Art.char(ctx, this.opt.charId || 'sonic', g.x, g.y, {
+            t: g.a, anim: (a2 === 'roll' || a2 === 'jump') ? 'roll' : a2,
+            facing: g.f, speed: Math.abs(this.vx), spin: g.sp,
+            scale: this.opt.scale || 1, shadow: false
+          });
+        }
+        ctx.restore();
+      }
       if (this.invuln > 0 && Math.floor(this.invuln * 22) % 2 === 0) return;
       const anim = this.state === 'stand' ? 'idle' : this.state === 'win' ? 'idle' : this.state;
       G.Art.char(ctx, this.opt.charId || 'sonic', this.x, this.y, {
@@ -4235,6 +4491,7 @@ window.G = window.G || {};
         speed: Math.abs(this.vx),
         spin: this.spin,
         scale: this.opt.scale || 1,
+        squash: this.squash,
         armUp: this.state === 'win',
         smile: this.state === 'win' ? 'big' : null,
         shadowA: this.grounded ? 0.24 : 0.12
@@ -4747,8 +5004,8 @@ window.G = window.G || {};
     const L = new Builder('skyzone', 'מרוץ העננים');
     L.size(7000).start(120, 480);
     const G0 = 520;
-    L.medals = { gold: 42, silver: 54, bronze: 72 };
-    L.rival = { speed: 168, name: 'רובוט הרוח' };
+    L.medals = { gold: 24, silver: 32, bronze: 45 };
+    L.rival = { time: 32, name: 'רובוט הרוח' };
 
     L.ground(-60, G0, 1000);
     L.sign(200, G0, 'רוצו! עצרו את השעון!');
@@ -4796,8 +5053,8 @@ window.G = window.G || {};
     const L = new Builder('greenhill', 'מרוץ הגבעות');
     L.size(7600).start(120, 480);
     const G0 = 520;
-    L.medals = { gold: 46, silver: 58, bronze: 78 };
-    L.rival = { speed: 178, name: 'רובוט הברק' };
+    L.medals = { gold: 28, silver: 38, bronze: 52 };
+    L.rival = { time: 38, name: 'רובוט הברק' };
 
     L.ground(-60, G0, 800);
     L.sign(200, G0, 'המסלול המהיר בעולם!');
@@ -5008,6 +5265,51 @@ window.G = window.G || {};
     { w: 900, minLevel: 2, build(C, x, g) {
         C.step(x + 200, g - 120, 180); C.step(x + 460, g - 220, 180); C.step(x + 720, g - 120, 180);
         C.ringLine(x + 230, g - 170, 3); C.ringLine(x + 490, g - 270, 3); C.ringLine(x + 750, g - 170, 3);
+      } },
+    /* מדרגות יורדות */
+    { w: 820, minLevel: 1, build(C, x, g) {
+        C.step(x + 180, g - 150, 170); C.step(x + 420, g - 90, 170);
+        C.ringLine(x + 210, g - 200, 3); C.ringLine(x + 450, g - 140, 3);
+      } },
+    /* מסדרון טבעות גבוה */
+    { w: 900, minLevel: 2, build(C, x, g) {
+        C.spring(x + 180, g, 1020);
+        C.ringBlock(x + 340, g - 210, 5, 3);
+        C.step(x + 560, g - 130, 200);
+      } },
+    /* שני בורות עם קפיץ באמצע */
+    { w: 940, minLevel: 3, build(C, x, g) {
+        C.gap(x + 180, 160); C.spring(x + 430, g, 900); C.gap(x + 640, 170);
+        C.ringArc(x + 460, g - 200, 5, 60);
+      } },
+    /* מסלול צרעות */
+    { w: 880, minLevel: 3, build(C, x, g) {
+        C.badnik('buzzer', x + 260, g - 130); C.badnik('buzzer', x + 600, g - 200);
+        C.ringLine(x + 150, g - 60, 4); C.ringLine(x + 440, g - 60, 4);
+      } },
+    /* רמפה + האצה */
+    { w: 900, minLevel: 2, build(C, x, g) {
+        C.boost(x + 160, g, 110, 880);
+        C.step(x + 380, g - 120, 240);
+        C.ringLine(x + 410, g - 175, 6);
+        C.spike(x + 720, g, 70);
+      } },
+    /* מגדל טבעות */
+    { w: 760, minLevel: 1, build(C, x, g) {
+        C.ringBlock(x + 260, g - 60, 3, 4);
+        C.badnik('motobug', x + 560, g);
+      } },
+    /* מסלול זיגזג */
+    { w: 980, minLevel: 4, build(C, x, g) {
+        C.step(x + 160, g - 110, 150); C.gap(x + 360, 150);
+        C.step(x + 540, g - 190, 150); C.gap(x + 740, 150);
+        C.ringLine(x + 190, g - 160, 3); C.ringLine(x + 570, g - 240, 3);
+      } },
+    /* שדה מכשולים */
+    { w: 940, minLevel: 4, build(C, x, g) {
+        C.spike(x + 200, g, 70); C.badnik('motobug', x + 430, g);
+        C.spike(x + 660, g, 70); C.badnik('buzzer', x + 560, g - 160);
+        C.ringArc(x + 320, g - 110, 5, 50); C.ringArc(x + 550, g - 110, 5, 50);
       } }
   ];
 })(window.G);
@@ -5395,6 +5697,8 @@ window.G = window.G || {};
       this.hintT = 5.2;
       this.player.rings = 0;
       this.camX = L.spawn.x; this.camY = L.spawn.y - 150;
+      this.zoom = 1;
+      this.canZoom = ['platform', 'race', 'run'].indexOf(this.opt.mode) !== -1;
       this.t = 0;
       this.respawn = { x: L.spawn.x, y: L.spawn.y };
       this.goalHit = false;
@@ -5409,6 +5713,20 @@ window.G = window.G || {};
     }
 
     say(text, dur, color) { this.msg = { text, t: dur || 2.2, color }; }
+
+    /* המרה מקואורדינטות עולם לקואורדינטות מסך (מתחשב בזום) */
+    toScreen(x, y) {
+      return {
+        x: (x - this.camX) * this.zoom + G.W / 2,
+        y: (y - this.camY) * this.zoom + G.H / 2
+      };
+    }
+
+    worldTransform(ctx) {
+      ctx.translate(G.W / 2, G.H / 2);
+      ctx.scale(this.zoom, this.zoom);
+      ctx.translate(-this.camX, -this.camY);
+    }
 
     /* ---------------- עדכון ---------------- */
     update(dt) {
@@ -5430,7 +5748,7 @@ window.G = window.G || {};
         this.checkLoopEntry();
       }
 
-      this.collideRings();
+      this.collideRings(dt);
       this.collideBoxes();
       this.collideSprings();
       this.collideBoosts();
@@ -5456,8 +5774,14 @@ window.G = window.G || {};
       const k = 1 - Math.pow(0.0016, dt);
       this.camX = U.lerp(this.camX, tx, k);
       this.camY = U.lerp(this.camY, ty, Math.min(1, k * 0.75));
-      this.camX = U.clamp(this.camX, G.W / 2, Math.max(G.W / 2, this.L.width - G.W / 2));
-      this.camY = U.clamp(this.camY, G.H / 2 - 120, this.L.height - G.H / 2);
+      /* זום החוצה לפי מהירות — נותן תחושת מהירות אמיתית */
+      const sp = Math.abs(p.vx);
+      const zTarget = this.canZoom ? 1 - U.clamp((sp - 300) / 3600, 0, 0.12) : 1;
+      this.zoom = U.lerp(this.zoom, zTarget, Math.min(1, dt * 2.0));
+      const halfW = (G.W / 2) / this.zoom;
+      const halfH = (G.H / 2) / this.zoom;
+      this.camX = U.clamp(this.camX, halfW, Math.max(halfW, this.L.width - halfW));
+      this.camY = U.clamp(this.camY, halfH - 120, Math.max(halfH - 120, this.L.height - halfH));
     }
 
     /* ---------------- לולאות ---------------- */
@@ -5508,11 +5832,19 @@ window.G = window.G || {};
     }
 
     /* ---------------- התנגשויות ---------------- */
-    collideRings() {
+    collideRings(dt) {
       const p = this.player;
+      const px = p.x, py = p.y - 24;
       for (const r of this.L.rings) {
         if (r.got) continue;
-        if (U.dist(p.x, p.y - 24, r.x, r.y) < 34) {
+        const d = U.dist(px, py, r.x, r.y);
+        /* מגנט עדין — טבעות קרובות נמשכות אליך */
+        if (d < 96 && d > 20 && dt) {
+          const k = Math.min(1, dt * (7 - d / 20));
+          r.x += (px - r.x) * k;
+          r.y += (py - r.y) * k;
+        }
+        if (d < 34) {
           r.got = true;
           p.rings++; this.ringsCollected++;
           G.Audio.sfx('ring', this.ringsCollected);
@@ -5727,9 +6059,13 @@ window.G = window.G || {};
         this.player.controlLock = 99;
         this.player.vx *= 0.35;
         G.Audio.sfx('goal');
-        G.Engine.particles.burst(this.L.goalX, this.L.goalY - 110, 34, {
-          color: ['#ffd447', '#ffffff', '#63e8ff'], speedMax: 320, lifeMax: 1.2
-        });
+        G.Engine.flash('#ffffff', 0.4);
+        for (let i = 0; i < 3; i++) {
+          G.Engine.particles.burst(this.L.goalX + U.rand(-60, 60), this.L.goalY - 90 - i * 30, 20, {
+            kind: 'star', color: ['#ffd447', '#ffffff', '#63e8ff', '#8effc0'],
+            speedMax: 340, lifeMax: 1.4, g: 260, sizeMin: 4, sizeMax: 9
+          });
+        }
         if (this.opt.onGoal) this.opt.onGoal();
       }
     }
@@ -5759,8 +6095,9 @@ window.G = window.G || {};
       G.BG.draw(ctx, L.theme, this.camX, this.camY - G.H / 2, t, { haze: false });
 
       ctx.save();
-      ctx.translate(Math.round(-this.camX + G.W / 2), Math.round(-this.camY + G.H / 2));
-      const vx0 = this.camX - G.W / 2 - 120, vx1 = this.camX + G.W / 2 + 120;
+      this.worldTransform(ctx);
+      const halfV = (G.W / 2) / this.zoom + 150;
+      const vx0 = this.camX - halfV, vx1 = this.camX + halfV;
 
       /* קיר רקע כהה — נותן עומק ומסמן בורות */
       const by = L.backY == null ? L.spawn.y + 20 : L.backY;
@@ -5861,6 +6198,10 @@ window.G = window.G || {};
 
       G.Engine.particles.draw(ctx, 0);
       ctx.restore();
+
+      /* שכבת חזית + תאורת אווירה */
+      G.BG.foreground(ctx, L.theme, this.camX, this.camY - G.H / 2, t);
+      G.BG.ambientLight(ctx, L.theme);
 
       /* הודעה קופצת */
       if (this.msg) {
@@ -6285,6 +6626,8 @@ window.G = window.G || {};
     ring(x, y) { this.L.ring(x, y); return this; }
     ringLine(x, y, n, dx, dy) { this.L.ringLine(x, y, n, dx, dy); return this; }
     ringArc(x, y, n, r) { this.L.ringArc(x, y, n, r); return this; }
+    ringBlock(x, y, cols, rows) { this.L.ringBlock(x, y, cols, rows); return this; }
+    itemBox(x, y, kind) { this.L.itemBox(x, y, kind); return this; }
     finish() {
       this.gaps.sort((a, b) => a.x - b.x);
       let cur = this.x0;
@@ -6331,6 +6674,11 @@ window.G = window.G || {};
         this.taunt = null;
         this.tauntIdx = 0;
         this.eggX = 1500;
+        this.eggScreenX = 880;
+        this.eggWorldX = 1500;
+        this.bombs = [];
+        this.bombTimer = 2.0;
+        this.catchT = 0;
         G.Audio.music('chase');
         this.buildAhead();
         this.banner = 0;
@@ -6374,17 +6722,28 @@ window.G = window.G || {};
 
           if (this.dist >= GOAL_M) {
             this.finished = true;
+            this.bombs.length = 0;
             p.opt.autoRun = false;
             p.controlLock = 3;
             p.winT = 1;
+            G.Engine.flash('#ffffff', 0.55);
+            G.Engine.shake(14, 0.6);
+            G.Audio.sfx('break');
             G.Audio.sfx('goal');
             G.Audio.music('victory');
             G.Save.addRings(this.play.ringsCollected);
             if (this.dist > G.Save.data.bestRun) { G.Save.data.bestRun = Math.floor(this.dist); G.Save.save(); }
           }
         } else {
+          this.catchT += dt;
           this.resultT += dt;
-          if (this.resultT > 0.7 && (G.Input.pressed('confirm') || G.Input.pressed('jump') || G.Input.tap)) {
+          if (this.catchT < 2.2 && Math.random() < dt * 40) {
+            G.Engine.particles.smoke(this.eggWorldX + U.rand(-30, 30), this.eggY + U.rand(-10, 20), 'rgba(70,70,80,.55)');
+            G.Engine.particles.burst(this.eggWorldX + U.rand(-26, 26), this.eggY, 2, {
+              color: ['#ffd447', '#ff6a4a'], speedMax: 150, lifeMax: 0.6
+            });
+          }
+          if (this.resultT > 1.6 && (G.Input.pressed('confirm') || G.Input.pressed('jump') || G.Input.tap)) {
             G.Save.complete(this.stepIndex);
             G.nextStep(this.stepIndex);
             return;
@@ -6410,7 +6769,43 @@ window.G = window.G || {};
         /* חללית אגמן */
         const prog = U.clamp(this.dist / GOAL_M, 0, 1);
         this.eggX = U.lerp(this.eggX, p.x + 900 - prog * 620, Math.min(1, dt * 2));
-        this.eggY = 190 + Math.sin(this.t * 1.4) * 16;
+        this.eggY = 190 + Math.sin(this.t * 1.4) * 16 + (this.finished ? this.catchT * 90 : 0);
+        this.eggScreenX = U.clamp(this.play.toScreen(this.eggX, 0).x, 560, 880);
+        this.eggWorldX = (this.eggScreenX - G.W / 2) / this.play.zoom + this.play.camX;
+
+        /* ----- שלב הסיום: אגמן מפציץ ----- */
+        if (!this.finished && prog > 0.70) {
+          this.bombTimer -= dt;
+          if (this.bombTimer <= 0) {
+            this.bombTimer = U.rand(0.9, 1.7);
+            this.bombs.push({ x: this.eggWorldX, y: this.eggY + 34, vx: -80, vy: 30, t: 0 });
+            G.Audio.sfx('zap');
+          }
+        }
+        for (const bo of this.bombs) {
+          bo.t += dt;
+          bo.vy += 760 * dt;
+          bo.x += bo.vx * dt;
+          bo.y += bo.vy * dt;
+          if (Math.random() < dt * 16) G.Engine.particles.smoke(bo.x, bo.y, 'rgba(90,90,100,.4)');
+          if (bo.y > GROUND_Y - 6) {
+            bo.dead = true;
+            G.Audio.sfx('thud');
+            G.Engine.shake(5, 0.2);
+            G.Engine.particles.burst(bo.x, GROUND_Y - 6, 18, {
+              color: ['#ff9a3d', '#ffd447', '#8a8aa5'], speedMax: 250, lifeMax: 0.7,
+              angle: -Math.PI / 2, spread: 1.4
+            });
+            if (Math.abs(p.x - bo.x) < 58 && p.y > GROUND_Y - 70) {
+              const r = p.hurt(bo.x); if (r) this.play.scatterRings(r.lost);
+            }
+          } else if (U.circleRect(bo.x, bo.y, 15, p.box)) {
+            bo.dead = true;
+            const r = p.hurt(bo.x); if (r) this.play.scatterRings(r.lost);
+            G.Engine.particles.burst(bo.x, bo.y, 14, { color: ['#ff9a3d', '#ffd447'], speedMax: 220, lifeMax: 0.6 });
+          }
+        }
+        this.bombs = this.bombs.filter(x => !x.dead && x.y < 1000);
 
         /* לעג */
         const tauntStops = [0.18, 0.42, 0.68, 0.9];
@@ -6431,9 +6826,30 @@ window.G = window.G || {};
       draw(ctx) {
         this.play.draw(ctx);
 
+        /* פצצות (בקואורדינטות עולם) */
+        if (this.bombs.length) {
+          ctx.save();
+          this.play.worldTransform(ctx);
+          for (const bo of this.bombs) {
+            ctx.save();
+            ctx.translate(bo.x, bo.y); ctx.rotate(bo.t * 6);
+            ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.2832);
+            G.Art.fo(ctx, '#33333f', 2.2);
+            ctx.beginPath(); ctx.arc(-5, -5, 4, 0, 6.2832);
+            ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill();
+            ctx.beginPath(); ctx.arc(9, -24, 3 + Math.sin(bo.t * 22) * 1.4, 0, 6.2832);
+            ctx.fillStyle = '#ffd447'; ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
         /* אגמן בורח */
-        const sx = U.clamp(this.eggX - this.play.camX + G.W / 2, 560, 880);
+        const sx = this.eggScreenX;
+        ctx.save();
+        if (this.finished) { ctx.translate(sx, this.eggY); ctx.rotate(Math.sin(this.catchT * 9) * 0.35); ctx.translate(-sx, -this.eggY); }
         G.Art.eggmobile(ctx, sx, this.eggY, { t: this.t, facing: -1, angry: true, scale: 0.95 });
+        ctx.restore();
         if (this.taunt) {
           const bw = U.measure(ctx, this.taunt.text, 17, 700) + 34;
           const bx = U.clamp(sx, bw / 2 + 10, G.W - bw / 2 - 10);
@@ -6466,9 +6882,21 @@ window.G = window.G || {};
           ctx.restore();
         }
 
-        if (this.finished) {
-          ctx.fillStyle = 'rgba(6,10,32,.6)'; ctx.fillRect(0, 0, G.W, G.H);
+        if (this.finished && this.catchT < 1.6) {
+          ctx.save();
+          ctx.globalAlpha = U.clamp(1.6 - this.catchT, 0, 1);
+          G.UI.banner(ctx, 'תפסת אותו!', 'אגמן נמלט לשער...', Math.min(1, this.catchT * 3));
+          ctx.restore();
+        }
+
+        if (this.finished && this.catchT >= 1.2) {
+          const k = U.clamp((this.catchT - 1.2) * 1.6, 0, 1);
+          ctx.save(); ctx.globalAlpha = k * 0.62;
+          ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H); ctx.restore();
+          G.UI.confetti(ctx, this.catchT, k);
+          ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'תפסת אותו!',
             rows: [
               ['מרחק', Math.floor(this.dist) + ' מ׳'],
@@ -6477,6 +6905,7 @@ window.G = window.G || {};
             ],
             hint: 'לחצו רווח כדי להמשיך'
           });
+          ctx.restore();
         }
       }
     });
@@ -6576,9 +7005,11 @@ window.G = window.G || {};
           ctx.globalAlpha = k * 0.62;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          G.UI.confetti(ctx, this.resultT, k);
           ctx.save();
           ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'שלב הושלם!',
             rows: [
               ['זמן', U.fmtTime(this.time)],
@@ -6625,15 +7056,26 @@ window.G = window.G || {};
         this.play.player.opt.canRoll = true;
         this.t = 0;
         this.time = 0;
-        this.count = 3.2;          /* ספירה לאחור */
+        this.count = 3.2;          if (this.leadMsg) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, this.leadMsg.t * 1.6);
+          G.UI.pill(ctx, G.W / 2, 96, this.leadMsg.text, 'rgba(10,18,44,.85)', this.leadMsg.color, 19);
+          ctx.restore();
+        }
+
+        /* ספירה לאחור */
         this.finished = false;
         this.resultT = 0;
         this.medal = null;
         this.newBest = false;
         /* היריב — רובוט שרץ בקצב קבוע */
         this.rivalX = L.spawn.x;
-        this.rivalSpeed = (L.rival && L.rival.speed) || 170;
+        this.rivalTime = (L.rival && L.rival.time) || 35;
+        this.rivalSpeed = (L.goalX - L.spawn.x) / this.rivalTime;
         this.rivalName = (L.rival && L.rival.name) || 'רובוט';
+        this.rivalDone = false;
+        this.beatRival = false;
+        this.leadMsg = null;
+        this.wasAhead = true;
         this.play.player.controlLock = 99;
         G.Audio.music('race');
         this.banner = 0;
@@ -6645,6 +7087,8 @@ window.G = window.G || {};
         this.medal = this.time <= this.medals.gold ? 'gold'
                   : this.time <= this.medals.silver ? 'silver'
                   : this.time <= this.medals.bronze ? 'bronze' : null;
+        this.beatRival = this.time < this.rivalTime;
+        if (this.beatRival) { this.play.ringsCollected += 20; G.Save.addRings(20); }
         this.newBest = G.Save.setBestTime(key, this.time);
         if (this.medal) G.Save.setMedal(key, this.medal);
         G.Save.addRings(this.play.ringsCollected);
@@ -6670,9 +7114,24 @@ window.G = window.G || {};
 
         if (!this.finished) {
           this.time += dt;
-          this.rivalX += this.rivalSpeed * dt * 2.4;
+          this.rivalX += this.rivalSpeed * dt;
+          if (!this.rivalDone && this.rivalX >= this.L.goalX) {
+            this.rivalDone = true;
+            this.leadMsg = { text: this.rivalName + ' הגיע לסיום!', t: 2.6, color: '#ff9a8a' };
+            G.Audio.sfx('lose');
+          }
+          /* התראה כשהיריב עוקף או כשעוקפים אותו */
+          const ahead = this.play.player.x >= this.rivalX;
+          if (ahead !== this.wasAhead) {
+            this.wasAhead = ahead;
+            this.leadMsg = ahead
+              ? { text: 'עקפת את ' + this.rivalName + '!', t: 2.0, color: '#8effc0' }
+              : { text: this.rivalName + ' עקף אותך!', t: 2.0, color: '#ff9a8a' };
+            G.Audio.sfx(ahead ? 'checkpoint' : 'back');
+          }
         }
         this.play.update(dt);
+        if (this.leadMsg) { this.leadMsg.t -= dt; if (this.leadMsg.t <= 0) this.leadMsg = null; }
 
         /* מיקום היריב על הקרקע */
         const gy = this.L.world.groundAt(this.rivalX, 0);
@@ -6719,6 +7178,12 @@ window.G = window.G || {};
         U.text(ctx, 'זהב ' + U.fmtTime(this.medals.gold) + '  ·  כסף ' + U.fmtTime(this.medals.silver) +
           '  ·  ארד ' + U.fmtTime(this.medals.bronze), G.W / 2, my, { size: 14, color: '#cfe0ff' });
 
+        if (this.leadMsg) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, this.leadMsg.t * 1.6);
+          G.UI.pill(ctx, G.W / 2, 96, this.leadMsg.text, 'rgba(10,18,44,.85)', this.leadMsg.color, 19);
+          ctx.restore();
+        }
+
         /* ספירה לאחור */
         if (this.count > 0) {
           const n = Math.ceil(this.count);
@@ -6745,21 +7210,23 @@ window.G = window.G || {};
           ctx.save(); ctx.globalAlpha = k * 0.62;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          if (this.medal || this.beatRival) G.UI.confetti(ctx, this.resultT, k);
           ctx.save(); ctx.globalAlpha = k;
           const key = 'step' + this.stepIndex;
           G.UI.resultCard(ctx, {
+            k,
             title: this.medal ? 'מדליית ' + ({ gold: 'זהב!', silver: 'כסף!', bronze: 'ארד!' })[this.medal] : 'סיימת!',
             rows: [
               ['הזמן שלך', U.fmtTime(this.time)],
-              ['השיא שלך', U.fmtTime(G.Save.data.bestTimes[key] || this.time)],
+              [this.rivalName, U.fmtTime(this.rivalTime) + (this.beatRival ? '   ניצחת! 🏆' : '')],
               ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''
           });
           if (this.medal) {
-            G.Art.medal(ctx, G.W / 2, 128, this.medal, 1.5 + Math.sin(this.t * 3) * 0.06);
+            G.Art.medal(ctx, G.W / 2, 92, this.medal, 1.45 + Math.sin(this.t * 3) * 0.06);
           }
-          if (this.newBest) U.text(ctx, '⭐ שיא חדש! ⭐', G.W / 2, G.H / 2 + 108, { size: 20, color: '#8effc0' });
+          if (this.newBest) U.text(ctx, '⭐ שיא חדש! ⭐', G.W / 2, G.H / 2 + 76, { size: 19, color: '#8effc0' });
           ctx.restore();
         }
       }
@@ -6845,8 +7312,8 @@ window.G = window.G || {};
         const p = this.play.player;
         for (const c of this.L.capsules) {
           if (c.pressed) continue;
-          const sx = c.x - this.play.camX + G.W / 2;
-          const sy = c.y - 50 - this.play.camY + G.H / 2;
+          const scr = this.play.toScreen(c.x, c.y - 50);
+          const sx = scr.x, sy = scr.y;
           if (sx > 40 && sx < G.W - 40 && sy > 40 && sy < G.H - 40) continue;
           const ang = Math.atan2(c.y - 50 - p.y + 24, c.x - p.x);
           const ex = U.clamp(sx, 56, G.W - 56);
@@ -6903,8 +7370,10 @@ window.G = window.G || {};
           ctx.save(); ctx.globalAlpha = k * 0.62;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          G.UI.confetti(ctx, this.resultT, k);
           ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'העולם שוחרר!',
             rows: [
               ['חברים', this.freed + ' / ' + this.need],
@@ -7157,11 +7626,8 @@ window.G = window.G || {};
       draw(ctx) {
         this.play.draw(ctx);
         const b = this.boss;
-        const camDX = -this.play.camX + G.W / 2;
-        const camDY = -this.play.camY + G.H / 2;
-
         ctx.save();
-        ctx.translate(camDX, camDY);
+        this.play.worldTransform(ctx);
 
         /* פצצות */
         for (const bo of this.bombs) {
@@ -7238,8 +7704,10 @@ window.G = window.G || {};
           ctx.save(); ctx.globalAlpha = k * 0.6;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          G.UI.confetti(ctx, this.resultT, k);
           ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'ניצחת את אגמן!',
             rows: [
               ['פגיעות שספגת', String(this.play.hits)],

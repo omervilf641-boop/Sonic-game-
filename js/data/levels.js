@@ -258,8 +258,8 @@
     const L = new Builder('skyzone', 'מרוץ העננים');
     L.size(7000).start(120, 480);
     const G0 = 520;
-    L.medals = { gold: 42, silver: 54, bronze: 72 };
-    L.rival = { speed: 168, name: 'רובוט הרוח' };
+    L.medals = { gold: 24, silver: 32, bronze: 45 };
+    L.rival = { time: 32, name: 'רובוט הרוח' };
 
     L.ground(-60, G0, 1000);
     L.sign(200, G0, 'רוצו! עצרו את השעון!');
@@ -307,8 +307,8 @@
     const L = new Builder('greenhill', 'מרוץ הגבעות');
     L.size(7600).start(120, 480);
     const G0 = 520;
-    L.medals = { gold: 46, silver: 58, bronze: 78 };
-    L.rival = { speed: 178, name: 'רובוט הברק' };
+    L.medals = { gold: 28, silver: 38, bronze: 52 };
+    L.rival = { time: 38, name: 'רובוט הברק' };
 
     L.ground(-60, G0, 800);
     L.sign(200, G0, 'המסלול המהיר בעולם!');
@@ -519,6 +519,51 @@
     { w: 900, minLevel: 2, build(C, x, g) {
         C.step(x + 200, g - 120, 180); C.step(x + 460, g - 220, 180); C.step(x + 720, g - 120, 180);
         C.ringLine(x + 230, g - 170, 3); C.ringLine(x + 490, g - 270, 3); C.ringLine(x + 750, g - 170, 3);
+      } },
+    /* מדרגות יורדות */
+    { w: 820, minLevel: 1, build(C, x, g) {
+        C.step(x + 180, g - 150, 170); C.step(x + 420, g - 90, 170);
+        C.ringLine(x + 210, g - 200, 3); C.ringLine(x + 450, g - 140, 3);
+      } },
+    /* מסדרון טבעות גבוה */
+    { w: 900, minLevel: 2, build(C, x, g) {
+        C.spring(x + 180, g, 1020);
+        C.ringBlock(x + 340, g - 210, 5, 3);
+        C.step(x + 560, g - 130, 200);
+      } },
+    /* שני בורות עם קפיץ באמצע */
+    { w: 940, minLevel: 3, build(C, x, g) {
+        C.gap(x + 180, 160); C.spring(x + 430, g, 900); C.gap(x + 640, 170);
+        C.ringArc(x + 460, g - 200, 5, 60);
+      } },
+    /* מסלול צרעות */
+    { w: 880, minLevel: 3, build(C, x, g) {
+        C.badnik('buzzer', x + 260, g - 130); C.badnik('buzzer', x + 600, g - 200);
+        C.ringLine(x + 150, g - 60, 4); C.ringLine(x + 440, g - 60, 4);
+      } },
+    /* רמפה + האצה */
+    { w: 900, minLevel: 2, build(C, x, g) {
+        C.boost(x + 160, g, 110, 880);
+        C.step(x + 380, g - 120, 240);
+        C.ringLine(x + 410, g - 175, 6);
+        C.spike(x + 720, g, 70);
+      } },
+    /* מגדל טבעות */
+    { w: 760, minLevel: 1, build(C, x, g) {
+        C.ringBlock(x + 260, g - 60, 3, 4);
+        C.badnik('motobug', x + 560, g);
+      } },
+    /* מסלול זיגזג */
+    { w: 980, minLevel: 4, build(C, x, g) {
+        C.step(x + 160, g - 110, 150); C.gap(x + 360, 150);
+        C.step(x + 540, g - 190, 150); C.gap(x + 740, 150);
+        C.ringLine(x + 190, g - 160, 3); C.ringLine(x + 570, g - 240, 3);
+      } },
+    /* שדה מכשולים */
+    { w: 940, minLevel: 4, build(C, x, g) {
+        C.spike(x + 200, g, 70); C.badnik('motobug', x + 430, g);
+        C.spike(x + 660, g, 70); C.badnik('buzzer', x + 560, g - 160);
+        C.ringArc(x + 320, g - 110, 5, 50); C.ringArc(x + 550, g - 110, 5, 50);
       } }
   ];
 })(window.G);

@@ -24,6 +24,8 @@
       this.hintT = 5.2;
       this.player.rings = 0;
       this.camX = L.spawn.x; this.camY = L.spawn.y - 150;
+      this.zoom = 1;
+      this.canZoom = ['platform', 'race', 'run'].indexOf(this.opt.mode) !== -1;
       this.t = 0;
       this.respawn = { x: L.spawn.x, y: L.spawn.y };
       this.goalHit = false;
@@ -38,6 +40,20 @@
     }
 
     say(text, dur, color) { this.msg = { text, t: dur || 2.2, color }; }
+
+    /* המרה מקואורדינטות עולם לקואורדינטות מסך (מתחשב בזום) */
+    toScreen(x, y) {
+      return {
+        x: (x - this.camX) * this.zoom + G.W / 2,
+        y: (y - this.camY) * this.zoom + G.H / 2
+      };
+    }
+
+    worldTransform(ctx) {
+      ctx.translate(G.W / 2, G.H / 2);
+      ctx.scale(this.zoom, this.zoom);
+      ctx.translate(-this.camX, -this.camY);
+    }
 
     /* ---------------- עדכון ---------------- */
     update(dt) {
@@ -59,7 +75,7 @@
         this.checkLoopEntry();
       }
 
-      this.collideRings();
+      this.collideRings(dt);
       this.collideBoxes();
       this.collideSprings();
       this.collideBoosts();
@@ -85,8 +101,14 @@
       const k = 1 - Math.pow(0.0016, dt);
       this.camX = U.lerp(this.camX, tx, k);
       this.camY = U.lerp(this.camY, ty, Math.min(1, k * 0.75));
-      this.camX = U.clamp(this.camX, G.W / 2, Math.max(G.W / 2, this.L.width - G.W / 2));
-      this.camY = U.clamp(this.camY, G.H / 2 - 120, this.L.height - G.H / 2);
+      /* זום החוצה לפי מהירות — נותן תחושת מהירות אמיתית */
+      const sp = Math.abs(p.vx);
+      const zTarget = this.canZoom ? 1 - U.clamp((sp - 300) / 3600, 0, 0.12) : 1;
+      this.zoom = U.lerp(this.zoom, zTarget, Math.min(1, dt * 2.0));
+      const halfW = (G.W / 2) / this.zoom;
+      const halfH = (G.H / 2) / this.zoom;
+      this.camX = U.clamp(this.camX, halfW, Math.max(halfW, this.L.width - halfW));
+      this.camY = U.clamp(this.camY, halfH - 120, Math.max(halfH - 120, this.L.height - halfH));
     }
 
     /* ---------------- לולאות ---------------- */
@@ -137,11 +159,19 @@
     }
 
     /* ---------------- התנגשויות ---------------- */
-    collideRings() {
+    collideRings(dt) {
       const p = this.player;
+      const px = p.x, py = p.y - 24;
       for (const r of this.L.rings) {
         if (r.got) continue;
-        if (U.dist(p.x, p.y - 24, r.x, r.y) < 34) {
+        const d = U.dist(px, py, r.x, r.y);
+        /* מגנט עדין — טבעות קרובות נמשכות אליך */
+        if (d < 96 && d > 20 && dt) {
+          const k = Math.min(1, dt * (7 - d / 20));
+          r.x += (px - r.x) * k;
+          r.y += (py - r.y) * k;
+        }
+        if (d < 34) {
           r.got = true;
           p.rings++; this.ringsCollected++;
           G.Audio.sfx('ring', this.ringsCollected);
@@ -356,9 +386,13 @@
         this.player.controlLock = 99;
         this.player.vx *= 0.35;
         G.Audio.sfx('goal');
-        G.Engine.particles.burst(this.L.goalX, this.L.goalY - 110, 34, {
-          color: ['#ffd447', '#ffffff', '#63e8ff'], speedMax: 320, lifeMax: 1.2
-        });
+        G.Engine.flash('#ffffff', 0.4);
+        for (let i = 0; i < 3; i++) {
+          G.Engine.particles.burst(this.L.goalX + U.rand(-60, 60), this.L.goalY - 90 - i * 30, 20, {
+            kind: 'star', color: ['#ffd447', '#ffffff', '#63e8ff', '#8effc0'],
+            speedMax: 340, lifeMax: 1.4, g: 260, sizeMin: 4, sizeMax: 9
+          });
+        }
         if (this.opt.onGoal) this.opt.onGoal();
       }
     }
@@ -388,8 +422,9 @@
       G.BG.draw(ctx, L.theme, this.camX, this.camY - G.H / 2, t, { haze: false });
 
       ctx.save();
-      ctx.translate(Math.round(-this.camX + G.W / 2), Math.round(-this.camY + G.H / 2));
-      const vx0 = this.camX - G.W / 2 - 120, vx1 = this.camX + G.W / 2 + 120;
+      this.worldTransform(ctx);
+      const halfV = (G.W / 2) / this.zoom + 150;
+      const vx0 = this.camX - halfV, vx1 = this.camX + halfV;
 
       /* קיר רקע כהה — נותן עומק ומסמן בורות */
       const by = L.backY == null ? L.spawn.y + 20 : L.backY;
@@ -490,6 +525,10 @@
 
       G.Engine.particles.draw(ctx, 0);
       ctx.restore();
+
+      /* שכבת חזית + תאורת אווירה */
+      G.BG.foreground(ctx, L.theme, this.camX, this.camY - G.H / 2, t);
+      G.BG.ambientLight(ctx, L.theme);
 
       /* הודעה קופצת */
       if (this.msg) {

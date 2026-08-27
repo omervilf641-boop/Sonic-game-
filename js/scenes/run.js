@@ -24,6 +24,8 @@
     ring(x, y) { this.L.ring(x, y); return this; }
     ringLine(x, y, n, dx, dy) { this.L.ringLine(x, y, n, dx, dy); return this; }
     ringArc(x, y, n, r) { this.L.ringArc(x, y, n, r); return this; }
+    ringBlock(x, y, cols, rows) { this.L.ringBlock(x, y, cols, rows); return this; }
+    itemBox(x, y, kind) { this.L.itemBox(x, y, kind); return this; }
     finish() {
       this.gaps.sort((a, b) => a.x - b.x);
       let cur = this.x0;
@@ -70,6 +72,11 @@
         this.taunt = null;
         this.tauntIdx = 0;
         this.eggX = 1500;
+        this.eggScreenX = 880;
+        this.eggWorldX = 1500;
+        this.bombs = [];
+        this.bombTimer = 2.0;
+        this.catchT = 0;
         G.Audio.music('chase');
         this.buildAhead();
         this.banner = 0;
@@ -113,17 +120,28 @@
 
           if (this.dist >= GOAL_M) {
             this.finished = true;
+            this.bombs.length = 0;
             p.opt.autoRun = false;
             p.controlLock = 3;
             p.winT = 1;
+            G.Engine.flash('#ffffff', 0.55);
+            G.Engine.shake(14, 0.6);
+            G.Audio.sfx('break');
             G.Audio.sfx('goal');
             G.Audio.music('victory');
             G.Save.addRings(this.play.ringsCollected);
             if (this.dist > G.Save.data.bestRun) { G.Save.data.bestRun = Math.floor(this.dist); G.Save.save(); }
           }
         } else {
+          this.catchT += dt;
           this.resultT += dt;
-          if (this.resultT > 0.7 && (G.Input.pressed('confirm') || G.Input.pressed('jump') || G.Input.tap)) {
+          if (this.catchT < 2.2 && Math.random() < dt * 40) {
+            G.Engine.particles.smoke(this.eggWorldX + U.rand(-30, 30), this.eggY + U.rand(-10, 20), 'rgba(70,70,80,.55)');
+            G.Engine.particles.burst(this.eggWorldX + U.rand(-26, 26), this.eggY, 2, {
+              color: ['#ffd447', '#ff6a4a'], speedMax: 150, lifeMax: 0.6
+            });
+          }
+          if (this.resultT > 1.6 && (G.Input.pressed('confirm') || G.Input.pressed('jump') || G.Input.tap)) {
             G.Save.complete(this.stepIndex);
             G.nextStep(this.stepIndex);
             return;
@@ -149,7 +167,43 @@
         /* חללית אגמן */
         const prog = U.clamp(this.dist / GOAL_M, 0, 1);
         this.eggX = U.lerp(this.eggX, p.x + 900 - prog * 620, Math.min(1, dt * 2));
-        this.eggY = 190 + Math.sin(this.t * 1.4) * 16;
+        this.eggY = 190 + Math.sin(this.t * 1.4) * 16 + (this.finished ? this.catchT * 90 : 0);
+        this.eggScreenX = U.clamp(this.play.toScreen(this.eggX, 0).x, 560, 880);
+        this.eggWorldX = (this.eggScreenX - G.W / 2) / this.play.zoom + this.play.camX;
+
+        /* ----- שלב הסיום: אגמן מפציץ ----- */
+        if (!this.finished && prog > 0.70) {
+          this.bombTimer -= dt;
+          if (this.bombTimer <= 0) {
+            this.bombTimer = U.rand(0.9, 1.7);
+            this.bombs.push({ x: this.eggWorldX, y: this.eggY + 34, vx: -80, vy: 30, t: 0 });
+            G.Audio.sfx('zap');
+          }
+        }
+        for (const bo of this.bombs) {
+          bo.t += dt;
+          bo.vy += 760 * dt;
+          bo.x += bo.vx * dt;
+          bo.y += bo.vy * dt;
+          if (Math.random() < dt * 16) G.Engine.particles.smoke(bo.x, bo.y, 'rgba(90,90,100,.4)');
+          if (bo.y > GROUND_Y - 6) {
+            bo.dead = true;
+            G.Audio.sfx('thud');
+            G.Engine.shake(5, 0.2);
+            G.Engine.particles.burst(bo.x, GROUND_Y - 6, 18, {
+              color: ['#ff9a3d', '#ffd447', '#8a8aa5'], speedMax: 250, lifeMax: 0.7,
+              angle: -Math.PI / 2, spread: 1.4
+            });
+            if (Math.abs(p.x - bo.x) < 58 && p.y > GROUND_Y - 70) {
+              const r = p.hurt(bo.x); if (r) this.play.scatterRings(r.lost);
+            }
+          } else if (U.circleRect(bo.x, bo.y, 15, p.box)) {
+            bo.dead = true;
+            const r = p.hurt(bo.x); if (r) this.play.scatterRings(r.lost);
+            G.Engine.particles.burst(bo.x, bo.y, 14, { color: ['#ff9a3d', '#ffd447'], speedMax: 220, lifeMax: 0.6 });
+          }
+        }
+        this.bombs = this.bombs.filter(x => !x.dead && x.y < 1000);
 
         /* לעג */
         const tauntStops = [0.18, 0.42, 0.68, 0.9];
@@ -170,9 +224,30 @@
       draw(ctx) {
         this.play.draw(ctx);
 
+        /* פצצות (בקואורדינטות עולם) */
+        if (this.bombs.length) {
+          ctx.save();
+          this.play.worldTransform(ctx);
+          for (const bo of this.bombs) {
+            ctx.save();
+            ctx.translate(bo.x, bo.y); ctx.rotate(bo.t * 6);
+            ctx.beginPath(); ctx.arc(0, 0, 14, 0, 6.2832);
+            G.Art.fo(ctx, '#33333f', 2.2);
+            ctx.beginPath(); ctx.arc(-5, -5, 4, 0, 6.2832);
+            ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fill();
+            ctx.beginPath(); ctx.arc(9, -24, 3 + Math.sin(bo.t * 22) * 1.4, 0, 6.2832);
+            ctx.fillStyle = '#ffd447'; ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
         /* אגמן בורח */
-        const sx = U.clamp(this.eggX - this.play.camX + G.W / 2, 560, 880);
+        const sx = this.eggScreenX;
+        ctx.save();
+        if (this.finished) { ctx.translate(sx, this.eggY); ctx.rotate(Math.sin(this.catchT * 9) * 0.35); ctx.translate(-sx, -this.eggY); }
         G.Art.eggmobile(ctx, sx, this.eggY, { t: this.t, facing: -1, angry: true, scale: 0.95 });
+        ctx.restore();
         if (this.taunt) {
           const bw = U.measure(ctx, this.taunt.text, 17, 700) + 34;
           const bx = U.clamp(sx, bw / 2 + 10, G.W - bw / 2 - 10);
@@ -205,9 +280,21 @@
           ctx.restore();
         }
 
-        if (this.finished) {
-          ctx.fillStyle = 'rgba(6,10,32,.6)'; ctx.fillRect(0, 0, G.W, G.H);
+        if (this.finished && this.catchT < 1.6) {
+          ctx.save();
+          ctx.globalAlpha = U.clamp(1.6 - this.catchT, 0, 1);
+          G.UI.banner(ctx, 'תפסת אותו!', 'אגמן נמלט לשער...', Math.min(1, this.catchT * 3));
+          ctx.restore();
+        }
+
+        if (this.finished && this.catchT >= 1.2) {
+          const k = U.clamp((this.catchT - 1.2) * 1.6, 0, 1);
+          ctx.save(); ctx.globalAlpha = k * 0.62;
+          ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H); ctx.restore();
+          G.UI.confetti(ctx, this.catchT, k);
+          ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'תפסת אותו!',
             rows: [
               ['מרחק', Math.floor(this.dist) + ' מ׳'],
@@ -216,6 +303,7 @@
             ],
             hint: 'לחצו רווח כדי להמשיך'
           });
+          ctx.restore();
         }
       }
     });

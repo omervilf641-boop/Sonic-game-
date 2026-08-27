@@ -12,6 +12,15 @@
   const BODY_Y = -29, BODY_RY = 11;
   const HIP_Y = -19, FOOT_Y = -6;
 
+  /* מילוי עם הצללה עדינה — נותן לדמות נפח במקום מראה שטוח */
+  function lit(ctx, col, x0, y0, x1, y1) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, U.shade(col, 0.30));
+    g.addColorStop(0.50, col);
+    g.addColorStop(1, U.shade(col, -0.26));
+    return g;
+  }
+
   function fo(ctx, fill, lw, stroke) {
     ctx.fillStyle = fill; ctx.fill();
     if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke || OUT; ctx.lineJoin = 'round'; ctx.stroke(); }
@@ -168,7 +177,7 @@
       ctx.lineTo(-sz * 0.72, sz * 0.40);
       ctx.quadraticCurveTo(-sz * 1.08, sz * 0.06, -sz * 0.78, -sz * 0.62);
       ctx.closePath();
-      fo(ctx, c.shoe, 1.9);
+      fo(ctx, lit(ctx, c.shoe, -sz, -sz, sz, sz * 0.5), 1.9);
       ctx.beginPath();
       ctx.moveTo(-sz * 0.56, -sz * 0.10); ctx.lineTo(sz * 1.06, -sz * 0.08);
       ctx.lineTo(sz * 1.00, sz * 0.20); ctx.lineTo(-sz * 0.60, sz * 0.20);
@@ -202,7 +211,11 @@
       ctx.closePath();
     };
     path();
-    fo(ctx, fill, 1.9);
+    const qg = ctx.createLinearGradient(bx, by, tx, ty);
+    qg.addColorStop(0, U.shade(fill, -0.20));
+    qg.addColorStop(0.45, fill);
+    qg.addColorStop(1, U.shade(fill, 0.28));
+    fo(ctx, qg, 1.9);
     if (stripe) {
       ctx.save();
       path(); ctx.clip();
@@ -388,11 +401,24 @@
     ears(ctx, c);
 
     U.ellipse(ctx, 0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0);
-    fo(ctx, c.body, 2.1);
+    fo(ctx, lit(ctx, c.body, -HEAD_R, HEAD_Y - HEAD_R, HEAD_R * 0.7, HEAD_Y + HEAD_R), 2.1);
+    /* אור שפה בקצה העליון */
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.clip();
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 4.0; ctx.strokeStyle = U.shade(c.body, 0.62);
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R - 1.6, HEAD_R * 0.96 - 1.6, 0, 3.5, 5.6);
+    ctx.stroke();
+    ctx.restore();
 
     /* חוטם */
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, HEAD_Y, HEAD_R, HEAD_R * 0.96, 0, 0, 6.2832); ctx.clip();
+    ctx.globalAlpha = 0.16; ctx.fillStyle = '#0a0820';
+    ctx.beginPath(); ctx.ellipse(9.5, HEAD_Y + 8, 15, 12, -0.05, 0, 6.2832); ctx.fill();
+    ctx.restore();
     U.ellipse(ctx, 9.5, HEAD_Y + 5, 12.6, 10.2, -0.05);
-    fo(ctx, c.skin, 1.9);
+    fo(ctx, lit(ctx, c.skin, 0, HEAD_Y - 5, 20, HEAD_Y + 15), 1.9);
     ctx.save(); ctx.globalAlpha = 0.32;
     U.ellipse(ctx, 7, HEAD_Y + 1.5, 6.2, 3.4, -0.34); fo(ctx, '#ffffff', 0);
     ctx.restore();
@@ -526,6 +552,10 @@
     ctx.translate(x, y);
     if (o.shadow !== false) { ctx.save(); ctx.scale(s, s); shadow(ctx, 18, o.shadowA); ctx.restore(); }
     ctx.scale(s * facing, s);
+    if (o.squash) {
+      const q = U.clamp(o.squash, -0.55, 0.55);
+      ctx.scale(1 + q * 0.34, 1 - q * 0.34);
+    }
     if (o.tilt) ctx.rotate(o.tilt);
 
     /* ----- כדור סיבוב ----- */
@@ -584,7 +614,7 @@
 
     /* ----- גוף ----- */
     U.ellipse(ctx, 0, BODY_Y, bodyRX, BODY_RY, 0);
-    fo(ctx, c.body, 2.1);
+    fo(ctx, lit(ctx, c.body, -bodyRX, BODY_Y - BODY_RY, bodyRX * 0.7, BODY_Y + BODY_RY), 2.1);
 
     if (c.bellyStyle === 'crescent') {
       ctx.beginPath();

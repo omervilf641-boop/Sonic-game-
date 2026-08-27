@@ -130,6 +130,10 @@
       this.gliding = false;
       this.hovering = false;
       this.shield = false;
+      this.squash = 0;
+      this.wasGrounded = false;
+      this.stepT = 0;
+      this.trail = [];
       this.onMover = null;
     }
 
@@ -141,6 +145,10 @@
       if (this.invuln > 0 || this.opt.invincible || this.winT > 0) return false;
       if (this.shield) {
         this.shield = false;
+      this.squash = 0;
+      this.wasGrounded = false;
+      this.stepT = 0;
+      this.trail = [];
         this.invuln = 1.5;
         this.controlLock = 0.2;
         this.vx = (this.x < fromX ? -1 : 1) * 160;
@@ -263,6 +271,7 @@
         this.grounded = false;
         this.coyote = 0; this.buffer = 0;
         jumpPress = false;          /* הקפיצה צרכה את הלחיצה — היכולת האווירית לא תגנוב אותה */
+        this.squash = -0.30;
         this.jumpHeld = true;
         this.noCut = false;
         this.state = 'jump';
@@ -334,11 +343,47 @@
       this.vy = Math.min(this.vy + g * dt, P.MAX_FALL);
 
       /* ----- תזוזה ----- */
+      const vyBefore = this.vy;
+      const wasG = this.grounded;
       this.moveX(this.vx * dt);
       this.moveY(this.vy * dt);
 
       /* ----- קרקע ומדרונות ----- */
       this.snapGround(dt);
+
+      /* ----- מעיכה ומתיחה ----- */
+      if (this.grounded && !wasG && vyBefore > 240) {
+        this.squash = Math.min(0.5, vyBefore / 1500);
+        G.Engine.particles.burst(this.x, this.y, Math.min(10, 3 + vyBefore / 140), {
+          kind: 'puff', color: 'rgba(255,255,255,.6)', speedMax: 130, lifeMax: 0.4,
+          sizeMin: 3, sizeMax: 8, g: 100, angle: -Math.PI / 2, spread: 1.5
+        });
+        if (vyBefore > 560) { G.Audio.sfx('thud'); G.Engine.shake(3.5, 0.14); }
+      } else if (!this.grounded && this.vy < -300) {
+        this.squash = Math.max(this.squash, -0.22);
+      }
+      this.squash = U.approach(this.squash, 0, dt * 3.4);
+      this.wasGrounded = this.grounded;
+
+      /* ----- צעדים ----- */
+      const spd0 = Math.abs(this.vx);
+      if (this.grounded && spd0 > 60 && this.state !== 'roll') {
+        this.stepT -= dt;
+        if (this.stepT <= 0) {
+          this.stepT = U.clamp(52 / Math.max(60, spd0), 0.07, 0.4);
+          G.Audio.sfx('step');
+        }
+      } else this.stepT = 0;
+
+      /* ----- שובל תנועה במהירות גבוהה ----- */
+      if (spd0 > 430) {
+        this.trail.push({ x: this.x, y: this.y, f: this.facing, a: this.animT, st: this.state, sp: this.spin, life: 0.19 });
+        if (this.trail.length > 5) this.trail.shift();
+      }
+      for (let i = this.trail.length - 1; i >= 0; i--) {
+        this.trail[i].life -= dt;
+        if (this.trail[i].life <= 0) this.trail.splice(i, 1);
+      }
 
       /* ----- גבולות ----- */
       if (this.x < w.bounds.x0 + P.W / 2) { this.x = w.bounds.x0 + P.W / 2; if (this.vx < 0) this.vx = 0; }
@@ -451,6 +496,20 @@
 
     /* ------------- ציור ------------- */
     draw(ctx, t) {
+      /* שובל תנועה */
+      if (this.trail.length && this.invuln <= 0) {
+        ctx.save();
+        for (const g of this.trail) {
+          ctx.globalAlpha = 0.16 * (g.life / 0.19);
+          const a2 = g.st === 'stand' ? 'idle' : g.st;
+          G.Art.char(ctx, this.opt.charId || 'sonic', g.x, g.y, {
+            t: g.a, anim: (a2 === 'roll' || a2 === 'jump') ? 'roll' : a2,
+            facing: g.f, speed: Math.abs(this.vx), spin: g.sp,
+            scale: this.opt.scale || 1, shadow: false
+          });
+        }
+        ctx.restore();
+      }
       if (this.invuln > 0 && Math.floor(this.invuln * 22) % 2 === 0) return;
       const anim = this.state === 'stand' ? 'idle' : this.state === 'win' ? 'idle' : this.state;
       G.Art.char(ctx, this.opt.charId || 'sonic', this.x, this.y, {
@@ -460,6 +519,7 @@
         speed: Math.abs(this.vx),
         spin: this.spin,
         scale: this.opt.scale || 1,
+        squash: this.squash,
         armUp: this.state === 'win',
         smile: this.state === 'win' ? 'big' : null,
         shadowA: this.grounded ? 0.24 : 0.12

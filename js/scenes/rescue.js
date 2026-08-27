@@ -74,8 +74,8 @@
         const p = this.play.player;
         for (const c of this.L.capsules) {
           if (c.pressed) continue;
-          const sx = c.x - this.play.camX + G.W / 2;
-          const sy = c.y - 50 - this.play.camY + G.H / 2;
+          const scr = this.play.toScreen(c.x, c.y - 50);
+          const sx = scr.x, sy = scr.y;
           if (sx > 40 && sx < G.W - 40 && sy > 40 && sy < G.H - 40) continue;
           const ang = Math.atan2(c.y - 50 - p.y + 24, c.x - p.x);
           const ex = U.clamp(sx, 56, G.W - 56);
@@ -132,8 +132,10 @@
           ctx.save(); ctx.globalAlpha = k * 0.62;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          G.UI.confetti(ctx, this.resultT, k);
           ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'העולם שוחרר!',
             rows: [
               ['חברים', this.freed + ' / ' + this.need],

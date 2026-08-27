@@ -113,8 +113,8 @@
       if (this.paused === p) return;
       this.paused = p;
       this.pauseSel = 0;
-      if (p) { G.Audio.sfx('back'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.10; }
-      else { G.Audio.sfx('select'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.30; }
+      if (p) { G.Audio.sfx('back'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.14; G.Audio.muffle(true); }
+      else { G.Audio.sfx('select'); if (G.Audio.musicGain) G.Audio.musicGain.gain.value = 0.30; G.Audio.muffle(false); }
     },
 
     _pauseMenu() {

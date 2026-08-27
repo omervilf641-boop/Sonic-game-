@@ -228,11 +228,8 @@
       draw(ctx) {
         this.play.draw(ctx);
         const b = this.boss;
-        const camDX = -this.play.camX + G.W / 2;
-        const camDY = -this.play.camY + G.H / 2;
-
         ctx.save();
-        ctx.translate(camDX, camDY);
+        this.play.worldTransform(ctx);
 
         /* פצצות */
         for (const bo of this.bombs) {
@@ -309,8 +306,10 @@
           ctx.save(); ctx.globalAlpha = k * 0.6;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          G.UI.confetti(ctx, this.resultT, k);
           ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'ניצחת את אגמן!',
             rows: [
               ['פגיעות שספגת', String(this.play.hits)],

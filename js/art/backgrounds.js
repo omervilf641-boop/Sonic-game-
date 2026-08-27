@@ -437,6 +437,116 @@
     }
   };
 
+
+  /* ============================================================
+     שכבת חזית — עוברת לפני השחקן ונותנת עומק ותחושת מהירות
+     נמשכת בקואורדינטות מסך, אחרי שהעולם צויר.
+     ============================================================ */
+  BG.foreground = function (ctx, themeName, camX, camY, t) {
+    const th = G.THEMES[themeName] || G.THEMES.greenhill;
+    const kind = th.fg || 'grass';
+    const par = 1.42;
+    const ox = camX * par;
+    const py = (camY || 0) * 0.30;
+    const sp = 340;
+    const i0 = Math.floor((ox - 320) / sp), i1 = Math.ceil((ox + G.W + 320) / sp);
+
+    ctx.save();
+    ctx.translate(0, -py);
+    for (let i = i0; i <= i1; i++) {
+      const x = i * sp + hash(i, 101) * sp * 0.7 - ox;
+      const sc = 0.85 + hash(i, 102) * 0.8;
+      const yBase = G.H + 26 + hash(i, 103) * 30;
+      ctx.save();
+      ctx.translate(x, yBase);
+      ctx.scale(sc, sc);
+      ctx.globalAlpha = 0.30 + hash(i, 104) * 0.16;
+
+      if (kind === 'grass' || kind === 'leaf') {
+        const col = kind === 'leaf' ? U.shade(th.tree, -0.55) : U.shade(th.groundTop2, -0.62);
+        const n = 5;
+        /* שתי מעברות — הרחבה חיוורת יוצרת קצה רך בלי מסנן יקר */
+        for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = col;
+        const grow = pass === 0 ? 5 : 0;
+        const oldA = ctx.globalAlpha;
+        if (pass === 0) ctx.globalAlpha = oldA * 0.45;
+        for (let k = 0; k < n; k++) {
+          const bx = (k - n / 2) * 34 + hash(i * 31 + k, 105) * 18;
+          const h = 44 + hash(i * 31 + k, 106) * 54;
+          const lean = (hash(i * 31 + k, 107) - 0.5) * 34 + Math.sin(t * 1.1 + i + k) * 6;
+          ctx.beginPath();
+          ctx.moveTo(bx - 24 - grow, 6);
+          ctx.quadraticCurveTo(bx - 20 + lean * 0.4, -h * 0.85 - grow, bx + lean, -h - grow);
+          ctx.quadraticCurveTo(bx + 22 + lean * 0.4, -h * 0.8 - grow, bx + 26 + grow, 6);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.globalAlpha = oldA;
+        }
+      } else if (kind === 'ice') {
+        ctx.fillStyle = U.shade(th.groundTop2, -0.34);
+        for (let k = 0; k < 4; k++) {
+          const bx = (k - 2) * 40 + hash(i * 31 + k, 105) * 24;
+          const h = 70 + hash(i * 31 + k, 106) * 80;
+          ctx.beginPath();
+          ctx.moveTo(bx - 26, 0); ctx.lineTo(bx + (hash(i + k, 108) - 0.5) * 20, -h);
+          ctx.lineTo(bx + 26, 0); ctx.closePath(); ctx.fill();
+        }
+      } else if (kind === 'ember') {
+        ctx.fillStyle = U.shade(th.midHill2, -0.45);
+        ctx.beginPath();
+        ctx.moveTo(-90, 0);
+        ctx.quadraticCurveTo(-52, -96, -8, -60);
+        ctx.quadraticCurveTo(30, -128, 62, -44);
+        ctx.quadraticCurveTo(84, -66, 96, 0);
+        ctx.closePath(); ctx.fill();
+      } else if (kind === 'pipe' || kind === 'panel') {
+        ctx.fillStyle = U.shade(th.dirt2, -0.42);
+        const w = 46 + hash(i, 109) * 40;
+        const h = 90 + hash(i, 110) * 120;
+        ctx.fillRect(-w / 2, -h, w, h);
+        ctx.fillStyle = U.shade(th.dirt2, -0.18);
+        for (let k = 0; k < 4; k++) ctx.fillRect(-w / 2 - 7, -h + 18 + k * 34, w + 14, 10);
+      } else if (kind === 'cloud') {
+        ctx.fillStyle = U.rgba('#ffffff', 0.55);
+        ctx.beginPath();
+        ctx.ellipse(0, -30, 110, 40, 0, 0, 6.2832);
+        ctx.ellipse(-80, -14, 66, 28, 0, 0, 6.2832);
+        ctx.ellipse(78, -18, 60, 26, 0, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
+  /* ============================================================
+     תאורת אווירה + ויניאטה — נותנות לכל עולם מזג אוויר משלו
+     ============================================================ */
+  BG.ambientLight = function (ctx, themeName, opt) {
+    const th = G.THEMES[themeName] || G.THEMES.greenhill;
+    opt = opt || {};
+    const a = (th.lightA == null ? 0.08 : th.lightA) * (opt.strength == null ? 1 : opt.strength);
+    if (a > 0.001) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.globalAlpha = a;
+      ctx.fillStyle = th.light || '#ffffff';
+      ctx.fillRect(0, 0, G.W, G.H);
+      ctx.restore();
+    }
+    if (opt.vignette !== false) {
+      ctx.save();
+      const g = ctx.createRadialGradient(G.W / 2, G.H * 0.46, G.H * 0.34, G.W / 2, G.H * 0.5, G.W * 0.74);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.68, 'rgba(0,0,0,0.06)');
+      g.addColorStop(1, 'rgba(6,8,24,0.34)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, G.W, G.H);
+      ctx.restore();
+    }
+  };
+
   /* ---------- ציור קרקע (משמש את השלבים) ---------- */
   BG.groundBlock = function (ctx, x, y, w, h, th, opt) {
     opt = opt || {};

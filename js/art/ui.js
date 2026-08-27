@@ -178,9 +178,45 @@
     ctx.restore();
   };
 
+  /* קונפטי חגיגי — דטרמיניסטי, בקואורדינטות מסך */
+  UI.confetti = function (ctx, t, alpha) {
+    const COL = ['#ffd447', '#63e8ff', '#ff7ab8', '#8effc0', '#ffffff', '#ff9a3d'];
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    for (let i = 0; i < 70; i++) {
+      const seed = i * 2654435761 % 1000 / 1000;
+      const seed2 = (i * 40503) % 997 / 997;
+      const sp = 90 + seed2 * 160;
+      const x = U.wrap(seed * G.W + Math.sin(t * 1.2 + i) * 26, G.W);
+      const y = U.wrap(seed2 * G.H + t * sp, G.H + 60) - 30;
+      const sz = 5 + seed2 * 7;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(t * (2 + seed * 4) + i);
+      ctx.fillStyle = COL[i % COL.length];
+      ctx.fillRect(-sz / 2, -sz / 4, sz, sz / 2);
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
   /* כרטיס תוצאה */
   UI.resultCard = function (ctx, o) {
     const w = 520, h = 300, x = (G.W - w) / 2, y = (G.H - h) / 2 - 10;
+    if (o.k != null && o.k < 1) {
+      const e = U.easeOutBack(U.clamp(o.k, 0, 1));
+      ctx.save();
+      ctx.translate(G.W / 2, G.H / 2 - 10);
+      ctx.scale(0.72 + e * 0.28, 0.72 + e * 0.28);
+      ctx.translate(-G.W / 2, -(G.H / 2 - 10));
+      UI._card(ctx, o, x, y, w, h);
+      ctx.restore();
+      return;
+    }
+    UI._card(ctx, o, x, y, w, h);
+  };
+
+  UI._card = function (ctx, o, x, y, w, h) {
     UI.panel(ctx, x, y, w, h, o.color || '#16215a');
     U.text(ctx, o.title, G.W / 2, y + 48, { size: 38, color: '#ffd447' });
     (o.rows || []).forEach((r, i) => {

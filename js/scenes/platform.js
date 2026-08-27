@@ -89,9 +89,11 @@
           ctx.globalAlpha = k * 0.62;
           ctx.fillStyle = '#060a20'; ctx.fillRect(0, 0, G.W, G.H);
           ctx.restore();
+          G.UI.confetti(ctx, this.resultT, k);
           ctx.save();
           ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
+            k,
             title: 'שלב הושלם!',
             rows: [
               ['זמן', U.fmtTime(this.time)],
