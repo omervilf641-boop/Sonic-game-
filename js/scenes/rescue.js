@@ -22,6 +22,7 @@
         this.need = L.capsules.length;
         this.play = new G.LevelPlay(L, {
           mode: 'rescue', hazards: false,
+          blockedChars: L.capsules.map(c => c.who),
           onRescue: (who) => this.onRescue(who)
         });
         this.t = 0;
@@ -35,11 +36,13 @@
 
       onRescue(who) {
         this.freed++;
+        this.newFriend = { who, t: 4.2 };
         const lines = G.RESCUE_LINES[who] || ['תודה, סוניק!'];
         this.speech = { who, text: lines[0], t: 3.4 };
         if (this.freed >= this.need) {
-          setTimeout(() => { }, 0);
-          this.finishSoon = 2.4;
+          this.finishSoon = 2.6;
+          this.gotStar = this.play.ringsCollected >= this.play.ringTarget;
+          if (this.gotStar) G.Save.setStar(this.stepIndex);
           G.Audio.music('victory');
         }
       },
@@ -49,6 +52,7 @@
         this.play.update(dt);
         if (this.banner < 2) this.banner += dt * 0.75;
         if (this.speech) { this.speech.t -= dt; if (this.speech.t <= 0) this.speech = null; }
+        if (this.newFriend) { this.newFriend.t -= dt; if (this.newFriend.t <= 0) this.newFriend = null; }
 
         if (this.finishSoon > 0 && !this.finished) {
           this.finishSoon -= dt;
@@ -81,6 +85,8 @@
 
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: this.L.name,
           left2: 'גבישים: ' + this.play.gemsGot + '/' + this.L.gems.length
         });
@@ -105,6 +111,15 @@
           ctx.restore();
         }
 
+        if (this.newFriend && !this.finished) {
+          const a = U.clamp(this.newFriend.t, 0, 1);
+          ctx.save(); ctx.globalAlpha = a;
+          G.UI.pill(ctx, G.W / 2, 132,
+            'נפתחה דמות חדשה: ' + G.CHARS[this.newFriend.who].name + '!',
+            'rgba(20,80,50,.9)', '#8effc0', 19);
+          ctx.restore();
+        }
+
         if (this.banner < 1.6) {
           ctx.save();
           ctx.globalAlpha = U.clamp(1.6 - this.banner, 0, 1);
@@ -123,8 +138,9 @@
             rows: [
               ['חברים', this.freed + ' / ' + this.need],
               ['גבישים', this.play.gemsGot + ' / ' + this.L.gems.length],
-              ['טבעות', String(this.play.ringsCollected)]
+              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
+            hint2: 'עכשיו אפשר לשחק בהם! (C במפת הפרקים)',
             hint: this.resultT > 1.0 ? 'לחצו רווח כדי להמשיך' : ''
           });
           this.L.capsules.forEach((c, i) => {

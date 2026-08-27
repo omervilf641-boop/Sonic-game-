@@ -50,6 +50,8 @@
         this.newBest = G.Save.setBestTime(key, this.time);
         if (this.medal) G.Save.setMedal(key, this.medal);
         G.Save.addRings(this.play.ringsCollected);
+        this.gotStar = this.play.ringsCollected >= this.play.ringTarget;
+        if (this.gotStar) G.Save.setStar(this.stepIndex);
         G.Audio.sfx(this.medal ? 'medal' : 'goal');
         G.Audio.music('victory');
       },
@@ -98,6 +100,8 @@
 
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: U.fmtTime(this.time),
           left2: this.L.name
         });
@@ -150,7 +154,7 @@
             rows: [
               ['הזמן שלך', U.fmtTime(this.time)],
               ['השיא שלך', U.fmtTime(G.Save.data.bestTimes[key] || this.time)],
-              ['טבעות', String(this.play.ringsCollected)]
+              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''
           });

@@ -13,9 +13,15 @@
       this.L = L;
       this.th = G.THEMES[L.theme];
       this.opt = Object.assign({ mode: 'platform', hazards: true, timer: false }, opt || {});
+      this.charId = this.opt.charId || G.Save.activeCharacter(this.opt.blockedChars);
+      const cdef = G.CHARS[this.charId] || G.CHARS.sonic;
       this.player = new G.Player(L.world, L.spawn.x, L.spawn.y, {
-        canRoll: true, charId: 'sonic'
+        canRoll: true, charId: this.charId, ability: cdef.ability
       });
+      this.shieldProgress = 0;
+      this.shieldNeed = 50;
+      this.ringTarget = Math.max(8, Math.round(L.rings.length * 0.6));
+      this.hintT = 5.2;
       this.player.rings = 0;
       this.camX = L.spawn.x; this.camY = L.spawn.y - 150;
       this.t = 0;
@@ -67,6 +73,7 @@
 
       this.updateCamera(dt);
       if (this.msg) { this.msg.t -= dt; if (this.msg.t <= 0) this.msg = null; }
+      if (this.hintT > 0) this.hintT -= dt;
       for (const s of L.springs) if (s.t > 0) s.t -= dt * 3.4;
     }
 
@@ -139,6 +146,19 @@
           p.rings++; this.ringsCollected++;
           G.Audio.sfx('ring', this.ringsCollected);
           G.Engine.particles.ringPop(r.x, r.y);
+          if (!p.shield) {
+            this.shieldProgress++;
+            if (this.shieldProgress >= this.shieldNeed) {
+              this.shieldProgress = 0;
+              p.shield = true;
+              G.Audio.sfx('medal');
+              G.Engine.flash('#bfefff', 0.35);
+              G.Engine.particles.burst(p.x, p.y - 26, 26, {
+                color: ['#8ef0ff', '#ffffff'], speedMax: 240, lifeMax: 0.9, g: 60
+              });
+              this.say('קיבלת מגן!', 2.2, '#8ef0ff');
+            }
+          }
         }
       }
     }
@@ -478,6 +498,16 @@
         G.UI.pill(ctx, G.W / 2, 92, this.msg.text, 'rgba(10,18,44,.82)', this.msg.color || '#fff', 20);
         ctx.restore();
       }
+      /* רמז יכולת בתחילת השלב */
+      if (this.hintT > 0 && this.opt.showAbility !== false) {
+        const cdef = G.CHARS[this.charId] || G.CHARS.sonic;
+        const a = Math.min(1, this.hintT * 1.4);
+        ctx.save(); ctx.globalAlpha = a;
+        const label = cdef.name + ' · ' + cdef.abilityName + ' — ' + cdef.abilityHint;
+        G.UI.pill(ctx, G.W / 2, G.H - 34, label, 'rgba(10,18,44,.82)', '#cfe6ff', 16);
+        ctx.restore();
+      }
+
       if (this.fadeIn > 0) {
         ctx.save(); ctx.globalAlpha = Math.max(0, this.fadeIn);
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.W, G.H); ctx.restore();
@@ -563,11 +593,13 @@
         if (G.Input.tap) {
           const hit = this.hitTest(G.Input.tap.x, G.Input.tap.y);
           if (hit === 'back') { G.Audio.sfx('back'); G.Engine.go('title'); return; }
+          if (hit === 'chars') { G.Audio.sfx('select'); G.Engine.go('charselect', { from: 'chapters' }); return; }
           if (hit != null) {
             if (hit === this.sel) { this.choose(); return; }
             this.sel = hit; G.Audio.sfx('move');
           }
         }
+        if (G.Input.pressed('charsel')) { G.Audio.sfx('select'); G.Engine.go('charselect', { from: 'chapters' }); return; }
         if (G.Input.pressed('confirm') || G.Input.pressed('jump')) this.choose();
         if (G.Input.pressed('pause')) { G.Audio.sfx('back'); G.Engine.go('title'); }
       },
@@ -586,6 +618,7 @@
       },
       hitTest(x, y) {
         if (x > G.W - 130 && y < 60) return 'back';
+        if (y > 470 && y < 530 && x > G.W - 420 && x < G.W - 180) return 'chars';
         for (let i = 0; i < CARDS.length; i++) {
           const r = this.cardRect(i);
           if (U.pointInRect(x, y, r)) return i;
@@ -653,24 +686,27 @@
           /* מדליה במרוצים */
           const med = G.Save.data.medals['step' + c.step];
           if (med) G.Art.medal(ctx, r.x + 34, r.y + r.h - 24, med, 0.62);
+          if (G.Save.hasStar(c.step)) {
+            U.star(ctx, r.x + r.w - 30, r.y + r.h - 22, 5, 9, 4, 0);
+            ctx.fillStyle = '#ffd447'; ctx.fill();
+            ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(90,60,0,.6)'; ctx.stroke();
+          }
           ctx.restore();
         });
 
-        /* חברים שהוצלו */
+        /* דמות נבחרת + מעבר למסך בחירת דמות */
         const y = 452;
-        U.text(ctx, 'חברים שהצלת:', G.W - 30, y + 24, { size: 17, align: 'right', color: '#bcd0ff' });
-        G.FRIENDS.forEach((f, i) => {
-          const x = G.W - 200 - i * 60;
-          const got = G.Save.isRescued(f);
-          ctx.save();
-          ctx.globalAlpha = got ? 1 : 0.24;
-          if (!got) ctx.filter = 'grayscale(1)';
-          G.Art.char(ctx, f, x, y + 60, { t: this.t, scale: 0.5, facing: -1, anim: 'idle', shadow: false });
-          ctx.restore();
-        });
+        const cur = G.Save.activeCharacter();
+        U.text(ctx, 'משחקים עם:', G.W - 30, y + 30, { size: 17, align: 'right', color: '#bcd0ff' });
+        G.Art.char(ctx, cur, G.W - 150, y + 62, { t: this.t, scale: 0.62, facing: -1, anim: 'idle', shadow: false });
+        U.text(ctx, G.CHARS[cur].name, G.W - 150, y + 76, { size: 15, color: '#ffd447' });
+        const nUnlocked = 1 + G.Save.data.rescued.length;
+        G.UI.pill(ctx, G.W - 300, y + 46,
+          nUnlocked > 1 ? 'החלפת דמות (' + nUnlocked + ')' : 'הצילו חברים כדי לשחק בהם',
+          'rgba(10,14,36,.8)', nUnlocked > 1 ? '#8effc0' : '#8a95bd', 16);
 
         G.UI.pill(ctx, G.W - 68, 32, 'חזרה', 'rgba(10,14,36,.75)', '#fff', 16);
-        U.text(ctx, 'חצים לבחירה · רווח להתחלה', 160, G.H - 22, { size: 15, color: '#9fb0e0' });
+        U.text(ctx, 'חצים לבחירה · רווח להתחלה · C להחלפת דמות', 210, G.H - 22, { size: 15, color: '#9fb0e0' });
       }
     });
   };

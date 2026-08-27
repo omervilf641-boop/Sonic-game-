@@ -11,6 +11,7 @@
   G.CHARS = {
     sonic: {
       name: 'סוניק',
+      ability: 'spinDash', abilityName: 'ספין־דאש', abilityHint: 'החזיקו ▼ ולחצו קפיצה, ואז שחררו',
       body: '#2f7fe0', bodyDark: '#1a4f9e', bodyLight: '#63a9f5',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e33c3c', shoeDark: '#a51f1f', shoes: 'sneaker',
@@ -21,6 +22,7 @@
     },
     tails: {
       name: 'טיילס',
+      ability: 'hover', abilityName: 'ריחוף', abilityHint: 'החזיקו קפיצה בזמן נפילה',
       body: '#f2a230', bodyDark: '#c67810', bodyLight: '#ffc76a',
       skin: '#fff3e0', skinDark: '#e6d3b8',
       shoe: '#e33c3c', shoeDark: '#a51f1f', shoes: 'sneaker',
@@ -32,6 +34,7 @@
     },
     knuckles: {
       name: 'נאקלס',
+      ability: 'glide', abilityName: 'דאייה', abilityHint: 'החזיקו קפיצה באוויר וטוסו קדימה',
       body: '#e0433f', bodyDark: '#9d201d', bodyLight: '#ff7a72',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e0433f', shoeDark: '#9d201d', shoes: 'knux',
@@ -43,6 +46,7 @@
     },
     amy: {
       name: 'איימי',
+      ability: 'doubleJump', abilityName: 'קפיצה כפולה', abilityHint: 'לחצו קפיצה שוב באוויר',
       body: '#f272b6', bodyDark: '#c23c85', bodyLight: '#ffa8d6',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e0334f', shoeDark: '#a01f36', shoes: 'boot',
@@ -53,6 +57,7 @@
     },
     cream: {
       name: 'קרים',
+      ability: 'slowFall', abilityName: 'נחיתה רכה', abilityHint: 'החזיקו קפיצה ותרדו לאט מאוד',
       body: '#f7e2b8', bodyDark: '#d3b98a', bodyLight: '#fff5dd',
       skin: '#fff6e6', skinDark: '#e0cba6',
       shoe: '#f2a230', shoeDark: '#c67810', shoes: 'cream',
@@ -64,6 +69,7 @@
     },
     silver: {
       name: 'סילבר',
+      ability: 'float', abilityName: 'עצירה באוויר', abilityHint: 'לחצו קפיצה באוויר כדי לעצור באוויר',
       body: '#e7edf4', bodyDark: '#a9b8c8', bodyLight: '#ffffff',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#1f3a6b', shoeDark: '#12244a', shoes: 'silverBoot',
@@ -74,6 +80,7 @@
     },
     shadow: {
       name: 'שאדו',
+      ability: 'airDash', abilityName: 'זינוק אוויר', abilityHint: 'לחצו קפיצה באוויר לזינוק קדימה',
       body: '#33333f', bodyDark: '#1a1a22', bodyLight: '#55556a',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e33c3c', shoeDark: '#8f1a1a', shoes: 'skate',

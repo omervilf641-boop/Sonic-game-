@@ -30,7 +30,7 @@ body{display:flex;align-items:center;justify-content:center}
 /* ---------- touch controls ---------- */
 #touch{position:absolute;inset:0;pointer-events:none;z-index:5}
 #touch.hidden{display:none}
-#touch .pad-left{position:absolute;bottom:3%;right:2%;display:flex;gap:14px}
+#touch .pad-left{position:absolute;bottom:3%;right:2%;display:flex;gap:12px;align-items:flex-end}
 #touch .pad-right{position:absolute;bottom:3%;left:2%}
 .tbtn{
   pointer-events:auto;
@@ -47,6 +47,11 @@ body{display:flex;align-items:center;justify-content:center}
   width:24vmin;height:24vmin;max-width:130px;max-height:130px;
   font-size:3.6vmin;
   background:rgba(255,180,20,.35);border-color:rgba(255,215,90,.75);
+}
+.tbtn-down{
+  width:15vmin;height:15vmin;max-width:84px;max-height:84px;min-width:52px;min-height:52px;
+  font-size:4.2vmin;
+  background:rgba(90,220,170,.24);border-color:rgba(120,240,190,.6);
 }
 
 /* ---------- pause button ---------- */

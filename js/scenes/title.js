@@ -22,6 +22,12 @@
         if (prog > 0) this.items.push({ label: 'המשך משחק', act: () => G.startStep(Math.min(prog, G.STEPS.length - 1)) });
         this.items.push({ label: prog > 0 ? 'משחק חדש' : 'התחל משחק', act: () => this.newGame() });
         if (prog > 1) this.items.push({ label: 'בחירת שלב', act: () => G.Engine.go('chapters') });
+        if (G.Save.data.rescued.length) {
+          this.items.push({
+            label: 'בחירת דמות (' + (1 + G.Save.data.rescued.length) + ')',
+            act: () => G.Engine.go('charselect', { from: 'title' })
+          });
+        }
         this.items.push({ label: 'איך משחקים?', act: () => G.Engine.go('help') });
         this.items.push({
           label: G.Audio.muted ? 'צלילים: כבוי' : 'צלילים: דלוק',

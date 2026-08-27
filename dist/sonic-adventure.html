@@ -43,7 +43,7 @@ body{display:flex;align-items:center;justify-content:center}
 /* ---------- touch controls ---------- */
 #touch{position:absolute;inset:0;pointer-events:none;z-index:5}
 #touch.hidden{display:none}
-#touch .pad-left{position:absolute;bottom:3%;right:2%;display:flex;gap:14px}
+#touch .pad-left{position:absolute;bottom:3%;right:2%;display:flex;gap:12px;align-items:flex-end}
 #touch .pad-right{position:absolute;bottom:3%;left:2%}
 .tbtn{
   pointer-events:auto;
@@ -60,6 +60,11 @@ body{display:flex;align-items:center;justify-content:center}
   width:24vmin;height:24vmin;max-width:130px;max-height:130px;
   font-size:3.6vmin;
   background:rgba(255,180,20,.35);border-color:rgba(255,215,90,.75);
+}
+.tbtn-down{
+  width:15vmin;height:15vmin;max-width:84px;max-height:84px;min-width:52px;min-height:52px;
+  font-size:4.2vmin;
+  background:rgba(90,220,170,.24);border-color:rgba(120,240,190,.6);
 }
 
 /* ---------- pause button ---------- */
@@ -124,6 +129,7 @@ body{display:flex;align-items:center;justify-content:center}
   <div id="touch" class="hidden" aria-hidden="true">
     <div class="pad-left">
       <button class="tbtn" data-key="left"  aria-label="שמאלה">◀</button>
+      <button class="tbtn tbtn-down" data-key="down" aria-label="להתגלגל">▼</button>
       <button class="tbtn" data-key="right" aria-label="ימינה">▶</button>
     </div>
     <div class="pad-right">
@@ -335,7 +341,7 @@ window.G = window.G || {};
     ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down',
     Space: 'jump', KeyZ: 'jump', KeyX: 'jump', Enter: 'confirm', NumpadEnter: 'confirm',
-    Escape: 'pause', KeyP: 'pause', KeyM: 'mute'
+    Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyC: 'charsel'
   };
 
   const Input = G.Input = {
@@ -346,7 +352,7 @@ window.G = window.G || {};
     _queued: {},
 
     init(stageEl) {
-      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute'];
+      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute', 'charsel'];
       keys.forEach(k => { this.state[k] = false; this.prev[k] = false; this._queued[k] = false; });
 
       addEventListener('keydown', (e) => {
@@ -1029,6 +1035,8 @@ window.G = window.G || {};
     bestTimes: {},          /* מסלול -> זמן */
     medals: {},             /* מסלול -> 'bronze'|'silver'|'gold' */
     rescued: [],            /* שמות חברים ששוחררו */
+    character: 'sonic',     /* הדמות שנבחרה */
+    stars: {},              /* שלב -> הושג יעד הטבעות */
     totalRings: 0,
     finished: false
   };
@@ -1046,6 +1054,10 @@ window.G = window.G || {};
       this.data.bestTimes = Object.assign({}, this.data.bestTimes);
       this.data.medals = Object.assign({}, this.data.medals);
       this.data.rescued = Array.isArray(this.data.rescued) ? this.data.rescued.slice() : [];
+      this.data.stars = Object.assign({}, this.data.stars);
+      if (this.data.character !== 'sonic' && !this.data.rescued.includes(this.data.character)) {
+        this.data.character = 'sonic';
+      }
       return this.data;
     },
 
@@ -1088,7 +1100,28 @@ window.G = window.G || {};
       if (!this.data.rescued.includes(name)) { this.data.rescued.push(name); this.save(); }
     },
 
-    isRescued(name) { return this.data.rescued.includes(name); }
+    isRescued(name) { return this.data.rescued.includes(name); },
+
+    unlocked(name) { return name === 'sonic' || this.data.rescued.includes(name); },
+
+    setCharacter(name) {
+      if (!this.unlocked(name)) return false;
+      this.data.character = name; this.save(); return true;
+    },
+
+    /* הדמות לשחק בה, עם אפשרות לחסום דמות שכלואה בשלב הנוכחי */
+    activeCharacter(blocked) {
+      let c = this.data.character || 'sonic';
+      if (!this.unlocked(c)) c = 'sonic';
+      if (blocked && blocked.indexOf(c) !== -1) c = 'sonic';
+      return c;
+    },
+
+    setStar(step) {
+      if (!this.data.stars['step' + step]) { this.data.stars['step' + step] = true; this.save(); return true; }
+      return false;
+    },
+    hasStar(step) { return !!this.data.stars['step' + step]; }
   };
 })(window.G);
 
@@ -1368,6 +1401,7 @@ window.G = window.G || {};
   G.CHARS = {
     sonic: {
       name: 'סוניק',
+      ability: 'spinDash', abilityName: 'ספין־דאש', abilityHint: 'החזיקו ▼ ולחצו קפיצה, ואז שחררו',
       body: '#2f7fe0', bodyDark: '#1a4f9e', bodyLight: '#63a9f5',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e33c3c', shoeDark: '#a51f1f', shoes: 'sneaker',
@@ -1378,6 +1412,7 @@ window.G = window.G || {};
     },
     tails: {
       name: 'טיילס',
+      ability: 'hover', abilityName: 'ריחוף', abilityHint: 'החזיקו קפיצה בזמן נפילה',
       body: '#f2a230', bodyDark: '#c67810', bodyLight: '#ffc76a',
       skin: '#fff3e0', skinDark: '#e6d3b8',
       shoe: '#e33c3c', shoeDark: '#a51f1f', shoes: 'sneaker',
@@ -1389,6 +1424,7 @@ window.G = window.G || {};
     },
     knuckles: {
       name: 'נאקלס',
+      ability: 'glide', abilityName: 'דאייה', abilityHint: 'החזיקו קפיצה באוויר וטוסו קדימה',
       body: '#e0433f', bodyDark: '#9d201d', bodyLight: '#ff7a72',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e0433f', shoeDark: '#9d201d', shoes: 'knux',
@@ -1400,6 +1436,7 @@ window.G = window.G || {};
     },
     amy: {
       name: 'איימי',
+      ability: 'doubleJump', abilityName: 'קפיצה כפולה', abilityHint: 'לחצו קפיצה שוב באוויר',
       body: '#f272b6', bodyDark: '#c23c85', bodyLight: '#ffa8d6',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e0334f', shoeDark: '#a01f36', shoes: 'boot',
@@ -1410,6 +1447,7 @@ window.G = window.G || {};
     },
     cream: {
       name: 'קרים',
+      ability: 'slowFall', abilityName: 'נחיתה רכה', abilityHint: 'החזיקו קפיצה ותרדו לאט מאוד',
       body: '#f7e2b8', bodyDark: '#d3b98a', bodyLight: '#fff5dd',
       skin: '#fff6e6', skinDark: '#e0cba6',
       shoe: '#f2a230', shoeDark: '#c67810', shoes: 'cream',
@@ -1421,6 +1459,7 @@ window.G = window.G || {};
     },
     silver: {
       name: 'סילבר',
+      ability: 'float', abilityName: 'עצירה באוויר', abilityHint: 'לחצו קפיצה באוויר כדי לעצור באוויר',
       body: '#e7edf4', bodyDark: '#a9b8c8', bodyLight: '#ffffff',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#1f3a6b', shoeDark: '#12244a', shoes: 'silverBoot',
@@ -1431,6 +1470,7 @@ window.G = window.G || {};
     },
     shadow: {
       name: 'שאדו',
+      ability: 'airDash', abilityName: 'זינוק אוויר', abilityHint: 'לחצו קפיצה באוויר לזינוק קדימה',
       body: '#33333f', bodyDark: '#1a1a22', bodyLight: '#55556a',
       skin: '#f6c98f', skinDark: '#d9a566',
       shoe: '#e33c3c', shoeDark: '#8f1a1a', shoes: 'skate',
@@ -3628,6 +3668,16 @@ window.G = window.G || {};
       U.text(ctx, String(o.rings), G.W - 62, 37, {
         size: 30, align: 'right', color: o.ringFlash > 0 ? '#ff6a6a' : '#ffd447'
       });
+      if (o.shield) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(G.W - 40, 68, 10, 0, 6.2832);
+        ctx.fillStyle = 'rgba(140,235,255,.35)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#8ef0ff'; ctx.stroke();
+        U.text(ctx, 'מגן', G.W - 62, 68, { size: 14, align: 'right', color: '#8ef0ff' });
+        ctx.restore();
+      } else if (o.shieldP != null && o.shieldP > 0) {
+        UI.bar(ctx, G.W - 118, 60, 78, 9, o.shieldP, '#63e8ff', '#8ef0ff');
+      }
     }
     /* טקסט משמאל */
     if (o.left) {
@@ -3716,7 +3766,8 @@ window.G = window.G || {};
       U.text(ctx, r[0], x + 56, y + 108 + i * 42, { size: 21, align: 'right', color: '#bcd0ff' });
       U.text(ctx, r[1], x + w - 56, y + 108 + i * 42, { size: 24, align: 'left', color: '#ffffff' });
     });
-    if (o.hint) U.text(ctx, o.hint, G.W / 2, y + h - 34, { size: 18, color: '#9fb0e0' });
+    if (o.hint2) U.text(ctx, o.hint2, G.W / 2, y + h - 56, { size: 16, color: '#8effc0' });
+    if (o.hint) U.text(ctx, o.hint, G.W / 2, y + h - 28, { size: 18, color: '#9fb0e0' });
   };
 })(window.G);
 
@@ -3848,6 +3899,12 @@ window.G = window.G || {};
       this.dashing = 0;
       this.winT = 0;
       this.controlLock = 0;
+      this.airUsed = false;
+      this.hoverT = 0;
+      this.floatT = 0;
+      this.gliding = false;
+      this.hovering = false;
+      this.shield = false;
       this.onMover = null;
     }
 
@@ -3857,6 +3914,22 @@ window.G = window.G || {};
 
     hurt(fromX) {
       if (this.invuln > 0 || this.opt.invincible || this.winT > 0) return false;
+      if (this.shield) {
+        this.shield = false;
+        this.invuln = 1.5;
+        this.controlLock = 0.2;
+        this.vx = (this.x < fromX ? -1 : 1) * 160;
+        this.vy = -260;
+        this.grounded = false;
+        this.noCut = true;
+        G.Audio.sfx('break');
+        G.Engine.shake(7, 0.24);
+        G.Engine.particles.burst(this.x, this.y - 24, 22, {
+          color: ['#8ef0ff', '#ffffff'], speedMax: 260, lifeMax: 0.7, g: 120
+        });
+        G.Engine.particles.popup(this.x, this.y - 62, 'המגן הציל אותך!', '#8ef0ff');
+        return { lost: 0, shielded: true };
+      }
       const lost = Math.min(this.rings, 24);
       this.rings -= lost;
       this.invuln = 1.7;
@@ -3896,12 +3969,12 @@ window.G = window.G || {};
       let dir = locked ? 0 : (input ? input.dirX : 0);
       const down = !locked && input && input.down('down');
       const jumpDown = !locked && input && input.jumpDown;
-      const jumpPress = !locked && input && input.jumpPressed();
+      let jumpPress = !locked && input && input.jumpPressed();
 
       if (this.opt.autoRun && !locked) dir = 1;
 
       /* ----- ספין־דאש ----- */
-      if (this.opt.canRoll && this.grounded && down && Math.abs(this.vx) < 40 && !this.dashing) {
+      if (this.opt.canRoll && this.opt.ability === 'spinDash' && this.grounded && down && Math.abs(this.vx) < 40 && !this.dashing) {
         if (jumpPress) {
           this.dashCharge = Math.min(1, this.dashCharge + 0.34);
           G.Audio.sfx('blip');
@@ -3932,7 +4005,10 @@ window.G = window.G || {};
 
       /* ----- תנועה אופקית ----- */
       if (!this.dashCharge) {
-        if (dir !== 0 && !rolling) {
+        if (dir !== 0 && !rolling && this.dashing > 0 && Math.abs(this.vx) > maxSpd) {
+          /* בזמן זינוק שומרים על המהירות הגבוהה */
+          this.facing = dir;
+        } else if (dir !== 0 && !rolling) {
           const a = this.grounded ? P.ACCEL : P.AIR_ACCEL;
           if (U.sign(this.vx) === -dir && Math.abs(this.vx) > 30) {
             this.vx = U.approach(this.vx, dir * maxSpd, P.DECEL * dt);
@@ -3961,6 +4037,7 @@ window.G = window.G || {};
         this.vy = P.JUMP;
         this.grounded = false;
         this.coyote = 0; this.buffer = 0;
+        jumpPress = false;          /* הקפיצה צרכה את הלחיצה — היכולת האווירית לא תגנוב אותה */
         this.jumpHeld = true;
         this.noCut = false;
         this.state = 'jump';
@@ -3973,6 +4050,59 @@ window.G = window.G || {};
       if (!jumpDown) this.jumpHeld = false;
       if (!this.jumpHeld && !this.noCut && this.vy < P.JUMP * P.JUMP_CUT) this.vy = P.JUMP * P.JUMP_CUT;
       if (this.grounded || this.vy >= 0) this.noCut = false;
+
+      /* ---------- יכולות מיוחדות לכל דמות ---------- */
+      const ab = this.opt.ability;
+      this.gliding = false;
+      this.hovering = false;
+      if (this.grounded) { this.airUsed = false; this.hoverT = 1.5; this.floatT = 0; }
+
+      if (!this.grounded && !locked && ab) {
+        if (ab === 'doubleJump' && jumpPress && !this.airUsed && this.coyote <= 0) {
+          this.airUsed = true;
+          this.vy = P.JUMP * 0.90;
+          this.jumpHeld = true; this.noCut = false;
+          G.Audio.sfx('jump');
+          G.Engine.particles.burst(this.x, this.y - 10, 12, {
+            kind: 'star', color: ['#ffffff', '#ffd447'], speedMax: 190, lifeMax: 0.5, g: 200
+          });
+        } else if (ab === 'airDash' && jumpPress && !this.airUsed) {
+          this.airUsed = true;
+          this.vx = this.facing * 820;
+          this.vy = 0;
+          this.dashing = 0.32;
+          G.Audio.sfx('boost');
+          G.Engine.shake(5, 0.18);
+          for (let i = 0; i < 10; i++) {
+            G.Engine.particles.speedLine(this.x - this.facing * i * 14, this.y - 12 - i * 2, this.facing, 34);
+          }
+        } else if (ab === 'float' && jumpPress && !this.airUsed) {
+          this.airUsed = true;
+          this.floatT = 1.15;
+          G.Audio.sfx('spring');
+        }
+
+        if (this.floatT > 0) {
+          this.floatT -= dt;
+          this.vy = -6;
+          this.hovering = true;
+          if (Math.random() < dt * 24) {
+            G.Engine.particles.sparkle(this.x + U.rand(-16, 16), this.y - U.rand(6, 44), '#8ef0ff', 1);
+          }
+        } else if (ab === 'hover' && jumpDown && this.vy > 30 && this.hoverT > 0) {
+          this.hoverT -= dt;
+          this.vy = Math.min(this.vy, 70);
+          this.hovering = true;
+          if (Math.random() < dt * 20) G.Engine.particles.dust(this.x, this.y, 0);
+        } else if (ab === 'glide' && jumpDown && this.vy > 30) {
+          this.vy = Math.min(this.vy, 135);
+          this.vx = U.approach(this.vx, this.facing * 360, 700 * dt);
+          this.gliding = true;
+        } else if (ab === 'slowFall' && jumpDown && this.vy > 30) {
+          this.vy = Math.min(this.vy, 105);
+          this.hovering = true;
+        }
+      }
 
       /* ----- כבידה ----- */
       const g = (this.jumpHeld && this.vy < 0) ? P.GRAV_HOLD : P.GRAV;
@@ -4007,7 +4137,8 @@ window.G = window.G || {};
       if (this.hurtT > 0) { this.state = 'hurt'; return; }
       if (this.dashCharge > 0) { this.state = 'roll'; return; }
       if (!this.grounded) {
-        this.state = this.vy < 0 || this.springT > 0 ? 'roll' : 'roll';
+        if (this.gliding || this.hovering) { this.state = 'fall'; return; }
+        this.state = 'roll';
         this.spin += dt * (16 + sp * 0.05) * (this.vx >= 0 ? 1 : -1);
         return;
       }
@@ -4108,6 +4239,19 @@ window.G = window.G || {};
         smile: this.state === 'win' ? 'big' : null,
         shadowA: this.grounded ? 0.24 : 0.12
       });
+      if (this.shield) {
+        ctx.save();
+        const r = 30 + Math.sin(t * 5) * 1.6;
+        const g = ctx.createRadialGradient(this.x, this.y - 26, r * 0.5, this.x, this.y - 26, r);
+        g.addColorStop(0, 'rgba(140,235,255,0.03)');
+        g.addColorStop(0.75, 'rgba(140,235,255,0.22)');
+        g.addColorStop(1, 'rgba(200,250,255,0.55)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(this.x, this.y - 26, r, 0, 6.2832); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(190,245,255,.75)';
+        ctx.beginPath(); ctx.arc(this.x, this.y - 26, r, 0, 6.2832); ctx.stroke();
+        ctx.restore();
+      }
       if (this.dashCharge > 0) {
         ctx.save();
         ctx.globalAlpha = 0.55;
@@ -4894,6 +5038,12 @@ window.G = window.G || {};
         if (prog > 0) this.items.push({ label: 'המשך משחק', act: () => G.startStep(Math.min(prog, G.STEPS.length - 1)) });
         this.items.push({ label: prog > 0 ? 'משחק חדש' : 'התחל משחק', act: () => this.newGame() });
         if (prog > 1) this.items.push({ label: 'בחירת שלב', act: () => G.Engine.go('chapters') });
+        if (G.Save.data.rescued.length) {
+          this.items.push({
+            label: 'בחירת דמות (' + (1 + G.Save.data.rescued.length) + ')',
+            act: () => G.Engine.go('charselect', { from: 'title' })
+          });
+        }
         this.items.push({ label: 'איך משחקים?', act: () => G.Engine.go('help') });
         this.items.push({
           label: G.Audio.muted ? 'צלילים: כבוי' : 'צלילים: דלוק',
@@ -5234,9 +5384,15 @@ window.G = window.G || {};
       this.L = L;
       this.th = G.THEMES[L.theme];
       this.opt = Object.assign({ mode: 'platform', hazards: true, timer: false }, opt || {});
+      this.charId = this.opt.charId || G.Save.activeCharacter(this.opt.blockedChars);
+      const cdef = G.CHARS[this.charId] || G.CHARS.sonic;
       this.player = new G.Player(L.world, L.spawn.x, L.spawn.y, {
-        canRoll: true, charId: 'sonic'
+        canRoll: true, charId: this.charId, ability: cdef.ability
       });
+      this.shieldProgress = 0;
+      this.shieldNeed = 50;
+      this.ringTarget = Math.max(8, Math.round(L.rings.length * 0.6));
+      this.hintT = 5.2;
       this.player.rings = 0;
       this.camX = L.spawn.x; this.camY = L.spawn.y - 150;
       this.t = 0;
@@ -5288,6 +5444,7 @@ window.G = window.G || {};
 
       this.updateCamera(dt);
       if (this.msg) { this.msg.t -= dt; if (this.msg.t <= 0) this.msg = null; }
+      if (this.hintT > 0) this.hintT -= dt;
       for (const s of L.springs) if (s.t > 0) s.t -= dt * 3.4;
     }
 
@@ -5360,6 +5517,19 @@ window.G = window.G || {};
           p.rings++; this.ringsCollected++;
           G.Audio.sfx('ring', this.ringsCollected);
           G.Engine.particles.ringPop(r.x, r.y);
+          if (!p.shield) {
+            this.shieldProgress++;
+            if (this.shieldProgress >= this.shieldNeed) {
+              this.shieldProgress = 0;
+              p.shield = true;
+              G.Audio.sfx('medal');
+              G.Engine.flash('#bfefff', 0.35);
+              G.Engine.particles.burst(p.x, p.y - 26, 26, {
+                color: ['#8ef0ff', '#ffffff'], speedMax: 240, lifeMax: 0.9, g: 60
+              });
+              this.say('קיבלת מגן!', 2.2, '#8ef0ff');
+            }
+          }
         }
       }
     }
@@ -5699,6 +5869,16 @@ window.G = window.G || {};
         G.UI.pill(ctx, G.W / 2, 92, this.msg.text, 'rgba(10,18,44,.82)', this.msg.color || '#fff', 20);
         ctx.restore();
       }
+      /* רמז יכולת בתחילת השלב */
+      if (this.hintT > 0 && this.opt.showAbility !== false) {
+        const cdef = G.CHARS[this.charId] || G.CHARS.sonic;
+        const a = Math.min(1, this.hintT * 1.4);
+        ctx.save(); ctx.globalAlpha = a;
+        const label = cdef.name + ' · ' + cdef.abilityName + ' — ' + cdef.abilityHint;
+        G.UI.pill(ctx, G.W / 2, G.H - 34, label, 'rgba(10,18,44,.82)', '#cfe6ff', 16);
+        ctx.restore();
+      }
+
       if (this.fadeIn > 0) {
         ctx.save(); ctx.globalAlpha = Math.max(0, this.fadeIn);
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, G.W, G.H); ctx.restore();
@@ -5784,11 +5964,13 @@ window.G = window.G || {};
         if (G.Input.tap) {
           const hit = this.hitTest(G.Input.tap.x, G.Input.tap.y);
           if (hit === 'back') { G.Audio.sfx('back'); G.Engine.go('title'); return; }
+          if (hit === 'chars') { G.Audio.sfx('select'); G.Engine.go('charselect', { from: 'chapters' }); return; }
           if (hit != null) {
             if (hit === this.sel) { this.choose(); return; }
             this.sel = hit; G.Audio.sfx('move');
           }
         }
+        if (G.Input.pressed('charsel')) { G.Audio.sfx('select'); G.Engine.go('charselect', { from: 'chapters' }); return; }
         if (G.Input.pressed('confirm') || G.Input.pressed('jump')) this.choose();
         if (G.Input.pressed('pause')) { G.Audio.sfx('back'); G.Engine.go('title'); }
       },
@@ -5807,6 +5989,7 @@ window.G = window.G || {};
       },
       hitTest(x, y) {
         if (x > G.W - 130 && y < 60) return 'back';
+        if (y > 470 && y < 530 && x > G.W - 420 && x < G.W - 180) return 'chars';
         for (let i = 0; i < CARDS.length; i++) {
           const r = this.cardRect(i);
           if (U.pointInRect(x, y, r)) return i;
@@ -5874,24 +6057,201 @@ window.G = window.G || {};
           /* מדליה במרוצים */
           const med = G.Save.data.medals['step' + c.step];
           if (med) G.Art.medal(ctx, r.x + 34, r.y + r.h - 24, med, 0.62);
+          if (G.Save.hasStar(c.step)) {
+            U.star(ctx, r.x + r.w - 30, r.y + r.h - 22, 5, 9, 4, 0);
+            ctx.fillStyle = '#ffd447'; ctx.fill();
+            ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(90,60,0,.6)'; ctx.stroke();
+          }
           ctx.restore();
         });
 
-        /* חברים שהוצלו */
+        /* דמות נבחרת + מעבר למסך בחירת דמות */
         const y = 452;
-        U.text(ctx, 'חברים שהצלת:', G.W - 30, y + 24, { size: 17, align: 'right', color: '#bcd0ff' });
-        G.FRIENDS.forEach((f, i) => {
-          const x = G.W - 200 - i * 60;
-          const got = G.Save.isRescued(f);
-          ctx.save();
-          ctx.globalAlpha = got ? 1 : 0.24;
-          if (!got) ctx.filter = 'grayscale(1)';
-          G.Art.char(ctx, f, x, y + 60, { t: this.t, scale: 0.5, facing: -1, anim: 'idle', shadow: false });
-          ctx.restore();
-        });
+        const cur = G.Save.activeCharacter();
+        U.text(ctx, 'משחקים עם:', G.W - 30, y + 30, { size: 17, align: 'right', color: '#bcd0ff' });
+        G.Art.char(ctx, cur, G.W - 150, y + 62, { t: this.t, scale: 0.62, facing: -1, anim: 'idle', shadow: false });
+        U.text(ctx, G.CHARS[cur].name, G.W - 150, y + 76, { size: 15, color: '#ffd447' });
+        const nUnlocked = 1 + G.Save.data.rescued.length;
+        G.UI.pill(ctx, G.W - 300, y + 46,
+          nUnlocked > 1 ? 'החלפת דמות (' + nUnlocked + ')' : 'הצילו חברים כדי לשחק בהם',
+          'rgba(10,14,36,.8)', nUnlocked > 1 ? '#8effc0' : '#8a95bd', 16);
 
         G.UI.pill(ctx, G.W - 68, 32, 'חזרה', 'rgba(10,14,36,.75)', '#fff', 16);
-        U.text(ctx, 'חצים לבחירה · רווח להתחלה', 160, G.H - 22, { size: 15, color: '#9fb0e0' });
+        U.text(ctx, 'חצים לבחירה · רווח להתחלה · C להחלפת דמות', 210, G.H - 22, { size: 15, color: '#9fb0e0' });
+      }
+    });
+  };
+})(window.G);
+
+
+/* ===== js/scenes/charselect.js ===== */
+/* ============================================================
+   מסך בחירת דמות — כל חבר שמצילים הופך לדמות שאפשר לשחק בה
+   ============================================================ */
+(function (G) {
+  'use strict';
+  const U = G.U;
+
+  const ORDER = ['sonic', 'tails', 'knuckles', 'amy', 'cream', 'silver', 'shadow'];
+  const WHERE = {
+    tails: 'יער הלחש', knuckles: 'יער הלחש',
+    amy: 'פסגת הקרח', cream: 'פסגת הקרח',
+    silver: 'הר האש', shadow: 'הר האש'
+  };
+
+  G.Engine_addCharSelect = function () {
+    G.Engine.add('charselect', {
+      canPause: false,
+
+      enter(params) {
+        this.from = (params && params.from) || 'chapters';
+        this.t = 0;
+        this.sel = Math.max(0, ORDER.indexOf(G.Save.activeCharacter()));
+        this.pop = 0;
+        G.Audio.music('title');
+      },
+
+      slotRect(i) {
+        const n = ORDER.length, w = 104, gap = 8;
+        const total = n * w + (n - 1) * gap;
+        const x0 = (G.W - total) / 2;
+        /* מימין לשמאל */
+        return { x: x0 + (n - 1 - i) * (w + gap), y: 396, w, h: 118 };
+      },
+
+      move(d) {
+        this.sel = U.clamp(this.sel + d, 0, ORDER.length - 1);
+        this.pop = 1;
+        G.Audio.sfx('move');
+      },
+
+      confirm() {
+        const id = ORDER[this.sel];
+        if (!G.Save.unlocked(id)) {
+          G.Audio.sfx('back');
+          this.deny = 1.8;
+          return;
+        }
+        G.Save.setCharacter(id);
+        G.Audio.sfx('select');
+        G.Engine.go(this.from);
+      },
+
+      update(dt) {
+        this.t += dt;
+        if (this.pop > 0) this.pop -= dt * 3.2;
+        if (this.deny > 0) this.deny -= dt;
+
+        /* RTL: חץ ימינה מזיז אחורה ברשימה */
+        if (G.Input.pressed('right')) this.move(-1);
+        if (G.Input.pressed('left')) this.move(1);
+
+        if (G.Input.tap) {
+          const p = G.Input.tap;
+          if (p.x > G.W - 130 && p.y < 60) { G.Audio.sfx('back'); G.Engine.go(this.from); return; }
+          for (let i = 0; i < ORDER.length; i++) {
+            if (U.pointInRect(p.x, p.y, this.slotRect(i))) {
+              if (this.sel === i) { this.confirm(); return; }
+              this.sel = i; this.pop = 1; G.Audio.sfx('move'); return;
+            }
+          }
+          this.confirm();
+          return;
+        }
+        if (G.Input.pressed('confirm') || G.Input.pressed('jump')) this.confirm();
+        if (G.Input.pressed('pause') || G.Input.pressed('charsel')) {
+          G.Audio.sfx('back'); G.Engine.go(this.from);
+        }
+      },
+
+      draw(ctx) {
+        const t = this.t;
+        G.BG.draw(ctx, 'greenhill', t * 26, 0, t);
+        ctx.fillStyle = 'rgba(6,10,32,.6)'; ctx.fillRect(0, 0, G.W, G.H);
+
+        U.text(ctx, 'בחירת דמות', G.W / 2, 48, { size: 36, color: '#ffd447' });
+
+        const id = ORDER[this.sel];
+        const c = G.CHARS[id];
+        const open = G.Save.unlocked(id);
+
+        /* ----- תצוגה גדולה ----- */
+        const bob = Math.sin(t * 2.2) * 5;
+        ctx.save();
+        ctx.globalAlpha = open ? 1 : 0.35;
+        if (!open) ctx.filter = 'grayscale(1)';
+        const sc = 2.25 + Math.max(0, this.pop) * 0.12;
+        G.Art.char(ctx, id, 232, 336 + bob, {
+          t, scale: sc, facing: -1, anim: 'idle',
+          armUp: open && Math.sin(t * 0.9) > 0.4,
+          hammer: id === 'amy', smile: 'big'
+        });
+        ctx.restore();
+
+        /* טבעות מסתובבות מסביב */
+        if (open) {
+          for (let i = 0; i < 3; i++) {
+            const a = t * 1.1 + i * 2.1;
+            G.Art.ring(ctx, 232 + Math.cos(a) * 118, 250 + Math.sin(a) * 34, t + i, 0.62);
+          }
+        }
+
+        /* ----- כרטיס מידע ----- */
+        G.UI.panel(ctx, 440, 96, 460, 268, '#16215a');
+        U.text(ctx, c.name, 872, 146, { size: 40, align: 'right', color: open ? '#ffffff' : '#8a95bd' });
+
+        if (open) {
+          U.roundRect(ctx, 476, 178, 388, 40, 12);
+          ctx.fillStyle = 'rgba(255,212,71,.16)'; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,212,71,.55)'; ctx.stroke();
+          U.text(ctx, 'יכולת: ' + c.abilityName, 848, 198, { size: 21, align: 'right', color: '#ffd447' });
+          U.text(ctx, c.abilityHint, 848, 240, { size: 18, align: 'right', color: '#dbe6ff' });
+          const isCur = G.Save.activeCharacter() === id;
+          G.UI.button(ctx, 590, 288, 200, 46, isCur ? 'נבחר ✓' : 'בחרו אותי!', !isCur);
+        } else {
+          U.text(ctx, '🔒 עדיין נעול', 848, 200, { size: 22, align: 'right', color: '#ff9a8a' });
+          U.text(ctx, 'הצילו את ' + c.name + ' ב"' + (WHERE[id] || 'פרק 4') + '"', 848, 242,
+            { size: 18, align: 'right', color: '#bcd0ff' });
+          U.text(ctx, 'ואז אפשר יהיה לשחק בו', 848, 274, { size: 16, align: 'right', color: '#8a95bd' });
+        }
+
+        /* ----- רצועת דמויות ----- */
+        ORDER.forEach((cid, i) => {
+          const r = this.slotRect(i);
+          const on = i === this.sel;
+          const un = G.Save.unlocked(cid);
+          const lift = on ? -6 : 0;
+          ctx.save();
+          ctx.translate(0, lift);
+          U.roundRect(ctx, r.x, r.y, r.w, r.h, 14);
+          ctx.fillStyle = un ? 'rgba(24,34,88,.88)' : 'rgba(16,20,44,.85)';
+          ctx.fill();
+          ctx.lineWidth = on ? 4 : 2;
+          ctx.strokeStyle = on ? '#ffd447' : 'rgba(255,255,255,.2)';
+          U.roundRect(ctx, r.x, r.y, r.w, r.h, 14); ctx.stroke();
+
+          ctx.save();
+          ctx.globalAlpha = un ? 1 : 0.3;
+          if (!un) ctx.filter = 'grayscale(1)';
+          G.Art.char(ctx, cid, r.x + r.w / 2, r.y + r.h - 26, {
+            t: t + i * 0.5, scale: 0.62, facing: -1, anim: 'idle', shadow: false
+          });
+          ctx.restore();
+
+          U.text(ctx, G.CHARS[cid].name, r.x + r.w / 2, r.y + r.h - 12,
+            { size: 14, color: un ? '#ffffff' : '#78809f' });
+          if (!un) U.text(ctx, '🔒', r.x + r.w / 2, r.y + 26, { size: 20, shadow: false });
+          ctx.restore();
+        });
+
+        if (this.deny > 0) {
+          ctx.save(); ctx.globalAlpha = Math.min(1, this.deny);
+          G.UI.pill(ctx, G.W / 2, 372, 'צריך קודם להציל אותו!', 'rgba(180,40,30,.9)', '#fff', 18);
+          ctx.restore();
+        }
+
+        G.UI.pill(ctx, G.W - 68, 32, 'חזרה', 'rgba(10,14,36,.75)', '#fff', 16);
+        U.text(ctx, 'חצים לבחירה · רווח לאישור', 160, G.H - 14, { size: 14, color: '#9fb0e0' });
       }
     });
   };
@@ -6084,6 +6444,8 @@ window.G = window.G || {};
         const prog = U.clamp(this.dist / GOAL_M, 0, 1);
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: Math.floor(this.dist) + ' מ׳',
           left2: 'שיא: ' + Math.floor(G.Save.data.bestRun) + ' מ׳'
         });
@@ -6161,6 +6523,8 @@ window.G = window.G || {};
         this.finished = true;
         G.Audio.music('victory');
         G.Save.addRings(this.play.ringsCollected);
+        this.gotStar = this.play.ringsCollected >= this.play.ringTarget;
+        if (this.gotStar) { G.Save.setStar(this.stepIndex); G.Audio.sfx('medal'); }
       },
 
       update(dt) {
@@ -6184,6 +6548,8 @@ window.G = window.G || {};
         const prog = U.clamp(this.play.player.x / this.L.goalX, 0, 1);
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: this.L.name,
           left2: U.fmtTime(this.time)
         });
@@ -6216,7 +6582,7 @@ window.G = window.G || {};
             title: 'שלב הושלם!',
             rows: [
               ['זמן', U.fmtTime(this.time)],
-              ['טבעות', String(this.play.ringsCollected)],
+              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')],
               ['רובוטים', String(Math.floor((this.play.score || 0) / 100))]
             ],
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''
@@ -6282,6 +6648,8 @@ window.G = window.G || {};
         this.newBest = G.Save.setBestTime(key, this.time);
         if (this.medal) G.Save.setMedal(key, this.medal);
         G.Save.addRings(this.play.ringsCollected);
+        this.gotStar = this.play.ringsCollected >= this.play.ringTarget;
+        if (this.gotStar) G.Save.setStar(this.stepIndex);
         G.Audio.sfx(this.medal ? 'medal' : 'goal');
         G.Audio.music('victory');
       },
@@ -6330,6 +6698,8 @@ window.G = window.G || {};
 
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: U.fmtTime(this.time),
           left2: this.L.name
         });
@@ -6382,7 +6752,7 @@ window.G = window.G || {};
             rows: [
               ['הזמן שלך', U.fmtTime(this.time)],
               ['השיא שלך', U.fmtTime(G.Save.data.bestTimes[key] || this.time)],
-              ['טבעות', String(this.play.ringsCollected)]
+              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''
           });
@@ -6423,6 +6793,7 @@ window.G = window.G || {};
         this.need = L.capsules.length;
         this.play = new G.LevelPlay(L, {
           mode: 'rescue', hazards: false,
+          blockedChars: L.capsules.map(c => c.who),
           onRescue: (who) => this.onRescue(who)
         });
         this.t = 0;
@@ -6436,11 +6807,13 @@ window.G = window.G || {};
 
       onRescue(who) {
         this.freed++;
+        this.newFriend = { who, t: 4.2 };
         const lines = G.RESCUE_LINES[who] || ['תודה, סוניק!'];
         this.speech = { who, text: lines[0], t: 3.4 };
         if (this.freed >= this.need) {
-          setTimeout(() => { }, 0);
-          this.finishSoon = 2.4;
+          this.finishSoon = 2.6;
+          this.gotStar = this.play.ringsCollected >= this.play.ringTarget;
+          if (this.gotStar) G.Save.setStar(this.stepIndex);
           G.Audio.music('victory');
         }
       },
@@ -6450,6 +6823,7 @@ window.G = window.G || {};
         this.play.update(dt);
         if (this.banner < 2) this.banner += dt * 0.75;
         if (this.speech) { this.speech.t -= dt; if (this.speech.t <= 0) this.speech = null; }
+        if (this.newFriend) { this.newFriend.t -= dt; if (this.newFriend.t <= 0) this.newFriend = null; }
 
         if (this.finishSoon > 0 && !this.finished) {
           this.finishSoon -= dt;
@@ -6482,6 +6856,8 @@ window.G = window.G || {};
 
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: this.L.name,
           left2: 'גבישים: ' + this.play.gemsGot + '/' + this.L.gems.length
         });
@@ -6506,6 +6882,15 @@ window.G = window.G || {};
           ctx.restore();
         }
 
+        if (this.newFriend && !this.finished) {
+          const a = U.clamp(this.newFriend.t, 0, 1);
+          ctx.save(); ctx.globalAlpha = a;
+          G.UI.pill(ctx, G.W / 2, 132,
+            'נפתחה דמות חדשה: ' + G.CHARS[this.newFriend.who].name + '!',
+            'rgba(20,80,50,.9)', '#8effc0', 19);
+          ctx.restore();
+        }
+
         if (this.banner < 1.6) {
           ctx.save();
           ctx.globalAlpha = U.clamp(1.6 - this.banner, 0, 1);
@@ -6524,8 +6909,9 @@ window.G = window.G || {};
             rows: [
               ['חברים', this.freed + ' / ' + this.need],
               ['גבישים', this.play.gemsGot + ' / ' + this.L.gems.length],
-              ['טבעות', String(this.play.ringsCollected)]
+              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
+            hint2: 'עכשיו אפשר לשחק בהם! (C במפת הפרקים)',
             hint: this.resultT > 1.0 ? 'לחצו רווח כדי להמשיך' : ''
           });
           this.L.capsules.forEach((c, i) => {
@@ -6826,7 +7212,9 @@ window.G = window.G || {};
         ctx.restore();
 
         /* HUD */
-        G.UI.hud(ctx, { t: this.t, rings: this.play.player.rings });
+        G.UI.hud(ctx, { t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed });
 
         /* פס חיים של הבוס */
         const bw = 380, bx = (G.W - bw) / 2;
@@ -7029,6 +7417,7 @@ window.G = window.G || {};
     G.Engine_addTitle();
     G.Engine_addCutscene();
     G.Engine_addChapters();
+    G.Engine_addCharSelect();
     G.Engine_addRun();
     G.Engine_addPlatform();
     G.Engine_addTimeAttack();

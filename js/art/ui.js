@@ -89,6 +89,16 @@
       U.text(ctx, String(o.rings), G.W - 62, 37, {
         size: 30, align: 'right', color: o.ringFlash > 0 ? '#ff6a6a' : '#ffd447'
       });
+      if (o.shield) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(G.W - 40, 68, 10, 0, 6.2832);
+        ctx.fillStyle = 'rgba(140,235,255,.35)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#8ef0ff'; ctx.stroke();
+        U.text(ctx, 'מגן', G.W - 62, 68, { size: 14, align: 'right', color: '#8ef0ff' });
+        ctx.restore();
+      } else if (o.shieldP != null && o.shieldP > 0) {
+        UI.bar(ctx, G.W - 118, 60, 78, 9, o.shieldP, '#63e8ff', '#8ef0ff');
+      }
     }
     /* טקסט משמאל */
     if (o.left) {
@@ -177,6 +187,7 @@
       U.text(ctx, r[0], x + 56, y + 108 + i * 42, { size: 21, align: 'right', color: '#bcd0ff' });
       U.text(ctx, r[1], x + w - 56, y + 108 + i * 42, { size: 24, align: 'left', color: '#ffffff' });
     });
-    if (o.hint) U.text(ctx, o.hint, G.W / 2, y + h - 34, { size: 18, color: '#9fb0e0' });
+    if (o.hint2) U.text(ctx, o.hint2, G.W / 2, y + h - 56, { size: 16, color: '#8effc0' });
+    if (o.hint) U.text(ctx, o.hint, G.W / 2, y + h - 28, { size: 18, color: '#9fb0e0' });
   };
 })(window.G);

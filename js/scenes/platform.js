@@ -36,6 +36,8 @@
         this.finished = true;
         G.Audio.music('victory');
         G.Save.addRings(this.play.ringsCollected);
+        this.gotStar = this.play.ringsCollected >= this.play.ringTarget;
+        if (this.gotStar) { G.Save.setStar(this.stepIndex); G.Audio.sfx('medal'); }
       },
 
       update(dt) {
@@ -59,6 +61,8 @@
         const prog = U.clamp(this.play.player.x / this.L.goalX, 0, 1);
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: this.L.name,
           left2: U.fmtTime(this.time)
         });
@@ -91,7 +95,7 @@
             title: 'שלב הושלם!',
             rows: [
               ['זמן', U.fmtTime(this.time)],
-              ['טבעות', String(this.play.ringsCollected)],
+              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')],
               ['רובוטים', String(Math.floor((this.play.score || 0) / 100))]
             ],
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''

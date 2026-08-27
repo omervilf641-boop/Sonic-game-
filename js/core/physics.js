@@ -124,6 +124,12 @@
       this.dashing = 0;
       this.winT = 0;
       this.controlLock = 0;
+      this.airUsed = false;
+      this.hoverT = 0;
+      this.floatT = 0;
+      this.gliding = false;
+      this.hovering = false;
+      this.shield = false;
       this.onMover = null;
     }
 
@@ -133,6 +139,22 @@
 
     hurt(fromX) {
       if (this.invuln > 0 || this.opt.invincible || this.winT > 0) return false;
+      if (this.shield) {
+        this.shield = false;
+        this.invuln = 1.5;
+        this.controlLock = 0.2;
+        this.vx = (this.x < fromX ? -1 : 1) * 160;
+        this.vy = -260;
+        this.grounded = false;
+        this.noCut = true;
+        G.Audio.sfx('break');
+        G.Engine.shake(7, 0.24);
+        G.Engine.particles.burst(this.x, this.y - 24, 22, {
+          color: ['#8ef0ff', '#ffffff'], speedMax: 260, lifeMax: 0.7, g: 120
+        });
+        G.Engine.particles.popup(this.x, this.y - 62, 'המגן הציל אותך!', '#8ef0ff');
+        return { lost: 0, shielded: true };
+      }
       const lost = Math.min(this.rings, 24);
       this.rings -= lost;
       this.invuln = 1.7;
@@ -172,12 +194,12 @@
       let dir = locked ? 0 : (input ? input.dirX : 0);
       const down = !locked && input && input.down('down');
       const jumpDown = !locked && input && input.jumpDown;
-      const jumpPress = !locked && input && input.jumpPressed();
+      let jumpPress = !locked && input && input.jumpPressed();
 
       if (this.opt.autoRun && !locked) dir = 1;
 
       /* ----- ספין־דאש ----- */
-      if (this.opt.canRoll && this.grounded && down && Math.abs(this.vx) < 40 && !this.dashing) {
+      if (this.opt.canRoll && this.opt.ability === 'spinDash' && this.grounded && down && Math.abs(this.vx) < 40 && !this.dashing) {
         if (jumpPress) {
           this.dashCharge = Math.min(1, this.dashCharge + 0.34);
           G.Audio.sfx('blip');
@@ -208,7 +230,10 @@
 
       /* ----- תנועה אופקית ----- */
       if (!this.dashCharge) {
-        if (dir !== 0 && !rolling) {
+        if (dir !== 0 && !rolling && this.dashing > 0 && Math.abs(this.vx) > maxSpd) {
+          /* בזמן זינוק שומרים על המהירות הגבוהה */
+          this.facing = dir;
+        } else if (dir !== 0 && !rolling) {
           const a = this.grounded ? P.ACCEL : P.AIR_ACCEL;
           if (U.sign(this.vx) === -dir && Math.abs(this.vx) > 30) {
             this.vx = U.approach(this.vx, dir * maxSpd, P.DECEL * dt);
@@ -237,6 +262,7 @@
         this.vy = P.JUMP;
         this.grounded = false;
         this.coyote = 0; this.buffer = 0;
+        jumpPress = false;          /* הקפיצה צרכה את הלחיצה — היכולת האווירית לא תגנוב אותה */
         this.jumpHeld = true;
         this.noCut = false;
         this.state = 'jump';
@@ -249,6 +275,59 @@
       if (!jumpDown) this.jumpHeld = false;
       if (!this.jumpHeld && !this.noCut && this.vy < P.JUMP * P.JUMP_CUT) this.vy = P.JUMP * P.JUMP_CUT;
       if (this.grounded || this.vy >= 0) this.noCut = false;
+
+      /* ---------- יכולות מיוחדות לכל דמות ---------- */
+      const ab = this.opt.ability;
+      this.gliding = false;
+      this.hovering = false;
+      if (this.grounded) { this.airUsed = false; this.hoverT = 1.5; this.floatT = 0; }
+
+      if (!this.grounded && !locked && ab) {
+        if (ab === 'doubleJump' && jumpPress && !this.airUsed && this.coyote <= 0) {
+          this.airUsed = true;
+          this.vy = P.JUMP * 0.90;
+          this.jumpHeld = true; this.noCut = false;
+          G.Audio.sfx('jump');
+          G.Engine.particles.burst(this.x, this.y - 10, 12, {
+            kind: 'star', color: ['#ffffff', '#ffd447'], speedMax: 190, lifeMax: 0.5, g: 200
+          });
+        } else if (ab === 'airDash' && jumpPress && !this.airUsed) {
+          this.airUsed = true;
+          this.vx = this.facing * 820;
+          this.vy = 0;
+          this.dashing = 0.32;
+          G.Audio.sfx('boost');
+          G.Engine.shake(5, 0.18);
+          for (let i = 0; i < 10; i++) {
+            G.Engine.particles.speedLine(this.x - this.facing * i * 14, this.y - 12 - i * 2, this.facing, 34);
+          }
+        } else if (ab === 'float' && jumpPress && !this.airUsed) {
+          this.airUsed = true;
+          this.floatT = 1.15;
+          G.Audio.sfx('spring');
+        }
+
+        if (this.floatT > 0) {
+          this.floatT -= dt;
+          this.vy = -6;
+          this.hovering = true;
+          if (Math.random() < dt * 24) {
+            G.Engine.particles.sparkle(this.x + U.rand(-16, 16), this.y - U.rand(6, 44), '#8ef0ff', 1);
+          }
+        } else if (ab === 'hover' && jumpDown && this.vy > 30 && this.hoverT > 0) {
+          this.hoverT -= dt;
+          this.vy = Math.min(this.vy, 70);
+          this.hovering = true;
+          if (Math.random() < dt * 20) G.Engine.particles.dust(this.x, this.y, 0);
+        } else if (ab === 'glide' && jumpDown && this.vy > 30) {
+          this.vy = Math.min(this.vy, 135);
+          this.vx = U.approach(this.vx, this.facing * 360, 700 * dt);
+          this.gliding = true;
+        } else if (ab === 'slowFall' && jumpDown && this.vy > 30) {
+          this.vy = Math.min(this.vy, 105);
+          this.hovering = true;
+        }
+      }
 
       /* ----- כבידה ----- */
       const g = (this.jumpHeld && this.vy < 0) ? P.GRAV_HOLD : P.GRAV;
@@ -283,7 +362,8 @@
       if (this.hurtT > 0) { this.state = 'hurt'; return; }
       if (this.dashCharge > 0) { this.state = 'roll'; return; }
       if (!this.grounded) {
-        this.state = this.vy < 0 || this.springT > 0 ? 'roll' : 'roll';
+        if (this.gliding || this.hovering) { this.state = 'fall'; return; }
+        this.state = 'roll';
         this.spin += dt * (16 + sp * 0.05) * (this.vx >= 0 ? 1 : -1);
         return;
       }
@@ -384,6 +464,19 @@
         smile: this.state === 'win' ? 'big' : null,
         shadowA: this.grounded ? 0.24 : 0.12
       });
+      if (this.shield) {
+        ctx.save();
+        const r = 30 + Math.sin(t * 5) * 1.6;
+        const g = ctx.createRadialGradient(this.x, this.y - 26, r * 0.5, this.x, this.y - 26, r);
+        g.addColorStop(0, 'rgba(140,235,255,0.03)');
+        g.addColorStop(0.75, 'rgba(140,235,255,0.22)');
+        g.addColorStop(1, 'rgba(200,250,255,0.55)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(this.x, this.y - 26, r, 0, 6.2832); ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(190,245,255,.75)';
+        ctx.beginPath(); ctx.arc(this.x, this.y - 26, r, 0, 6.2832); ctx.stroke();
+        ctx.restore();
+      }
       if (this.dashCharge > 0) {
         ctx.save();
         ctx.globalAlpha = 0.55;

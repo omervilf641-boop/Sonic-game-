@@ -10,7 +10,7 @@
     ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down',
     Space: 'jump', KeyZ: 'jump', KeyX: 'jump', Enter: 'confirm', NumpadEnter: 'confirm',
-    Escape: 'pause', KeyP: 'pause', KeyM: 'mute'
+    Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyC: 'charsel'
   };
 
   const Input = G.Input = {
@@ -21,7 +21,7 @@
     _queued: {},
 
     init(stageEl) {
-      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute'];
+      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute', 'charsel'];
       keys.forEach(k => { this.state[k] = false; this.prev[k] = false; this._queued[k] = false; });
 
       addEventListener('keydown', (e) => {

@@ -183,6 +183,8 @@
         const prog = U.clamp(this.dist / GOAL_M, 0, 1);
         G.UI.hud(ctx, {
           t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed,
           left: Math.floor(this.dist) + ' מ׳',
           left2: 'שיא: ' + Math.floor(G.Save.data.bestRun) + ' מ׳'
         });

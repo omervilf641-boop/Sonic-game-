@@ -283,7 +283,9 @@
         ctx.restore();
 
         /* HUD */
-        G.UI.hud(ctx, { t: this.t, rings: this.play.player.rings });
+        G.UI.hud(ctx, { t: this.t, rings: this.play.player.rings,
+          shield: this.play.player.shield,
+          shieldP: this.play.shieldProgress / this.play.shieldNeed });
 
         /* פס חיים של הבוס */
         const bw = 380, bx = (G.W - bw) / 2;

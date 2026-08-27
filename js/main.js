@@ -46,6 +46,7 @@
     G.Engine_addTitle();
     G.Engine_addCutscene();
     G.Engine_addChapters();
+    G.Engine_addCharSelect();
     G.Engine_addRun();
     G.Engine_addPlatform();
     G.Engine_addTimeAttack();

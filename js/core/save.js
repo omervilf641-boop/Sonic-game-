@@ -12,6 +12,8 @@
     bestTimes: {},          /* מסלול -> זמן */
     medals: {},             /* מסלול -> 'bronze'|'silver'|'gold' */
     rescued: [],            /* שמות חברים ששוחררו */
+    character: 'sonic',     /* הדמות שנבחרה */
+    stars: {},              /* שלב -> הושג יעד הטבעות */
     totalRings: 0,
     finished: false
   };
@@ -29,6 +31,10 @@
       this.data.bestTimes = Object.assign({}, this.data.bestTimes);
       this.data.medals = Object.assign({}, this.data.medals);
       this.data.rescued = Array.isArray(this.data.rescued) ? this.data.rescued.slice() : [];
+      this.data.stars = Object.assign({}, this.data.stars);
+      if (this.data.character !== 'sonic' && !this.data.rescued.includes(this.data.character)) {
+        this.data.character = 'sonic';
+      }
       return this.data;
     },
 
@@ -71,6 +77,27 @@
       if (!this.data.rescued.includes(name)) { this.data.rescued.push(name); this.save(); }
     },
 
-    isRescued(name) { return this.data.rescued.includes(name); }
+    isRescued(name) { return this.data.rescued.includes(name); },
+
+    unlocked(name) { return name === 'sonic' || this.data.rescued.includes(name); },
+
+    setCharacter(name) {
+      if (!this.unlocked(name)) return false;
+      this.data.character = name; this.save(); return true;
+    },
+
+    /* הדמות לשחק בה, עם אפשרות לחסום דמות שכלואה בשלב הנוכחי */
+    activeCharacter(blocked) {
+      let c = this.data.character || 'sonic';
+      if (!this.unlocked(c)) c = 'sonic';
+      if (blocked && blocked.indexOf(c) !== -1) c = 'sonic';
+      return c;
+    },
+
+    setStar(step) {
+      if (!this.data.stars['step' + step]) { this.data.stars['step' + step] = true; this.save(); return true; }
+      return false;
+    },
+    hasStar(step) { return !!this.data.stars['step' + step]; }
   };
 })(window.G);
