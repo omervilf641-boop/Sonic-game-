@@ -14,21 +14,29 @@
 
       enter(params) {
         this.stepIndex = params.step;
+        this.variant = params.variant || null;
         this.restart();
       },
 
       restart() {
-        const L = G.LEVELS.bossArena();
+        const council = this.variant === 'council';
+        this.council = council;
+        const L = council ? G.LEVELS.councilArena() : G.LEVELS.bossArena();
         this.L = L;
         this.play = new G.LevelPlay(L, { mode: 'boss', hazards: true });
         this.play.player.opt.canRoll = true;
         this.t = 0;
         this.boss = {
           x: 700, y: 210, vx: 0, vy: 0,
-          hp: MAX_HP, state: 'intro', timer: 1.6, invuln: 0, dieT: 0,
+          hp: council ? MAX_HP + 3 : MAX_HP, maxHp: council ? MAX_HP + 3 : MAX_HP,
+          state: 'intro', timer: 1.6, invuln: 0, dieT: 0,
           homeY: 200, angry: false, tilt: 0
         };
         this.bombs = [];
+        this.minions = council ? [
+          { which: 'tall', x: 300, y: 150, ph: 0, t: 0 },
+          { which: 'small', x: 1180, y: 160, ph: 2.1, t: 0 }
+        ] : [];
         this.finished = false;
         this.resultT = 0;
         this.banner = 0;
@@ -38,6 +46,7 @@
         for (let i = 0; i < 6; i++) L.ring(320 + i * 40, 456);
         for (let i = 0; i < 6; i++) L.ring(920 + i * 40, 456);
         G.Audio.music('boss');
+        if (council) this.play.say('שלושה אגמנים! קפצו על הגדול!', 3.6, '#ff9a8a', 300);
       },
 
       spawnRings() {
@@ -67,7 +76,7 @@
           b.state = 'defeated'; b.timer = 0;
           G.Audio.music('victory');
           G.Save.addRings(this.play.ringsCollected);
-        } else if (b.hp <= 3) {
+        } else if (b.hp <= Math.floor(b.maxHp / 2)) {
           b.angry = true;
         }
       },
@@ -85,7 +94,7 @@
         if (b.invuln > 0) b.invuln -= dt;
 
         /* ---- התנהגות הבוס ---- */
-        const speedK = 1 + (MAX_HP - b.hp) * 0.16;
+        const speedK = 1 + (b.maxHp - b.hp) * 0.16;
         b.timer -= dt;
         switch (b.state) {
           case 'intro':
@@ -100,7 +109,7 @@
             b.x += b.vx * dt;
             b.y = b.homeY + Math.sin(this.t * 2) * 14;
             if (b.timer <= 0) {
-              b.state = Math.random() < (b.hp <= 3 ? 0.55 : 0.35) ? 'aim' : 'bomb';
+              b.state = Math.random() < (b.hp <= Math.floor(b.maxHp / 2) ? 0.55 : 0.35) ? 'aim' : 'bomb';
               b.timer = b.state === 'aim' ? 0.7 : 0.35;
             }
             break;
@@ -175,6 +184,18 @@
         }
         b.x = U.clamp(b.x, 200, 1300);
 
+        /* ---- עוזרי המועצה ---- */
+        for (const m of this.minions) {
+          m.t += dt;
+          m.y = (m.which === 'tall' ? 150 : 160) + Math.sin(m.t * 1.5 + m.ph) * 18;
+          m.x += Math.sin(m.t * 0.6 + m.ph) * 30 * dt;
+          if (b.state !== 'defeated' && m.t > 2.2 + m.ph) {
+            m.t = 0;
+            this.bombs.push({ x: m.x, y: m.y + 30, vx: U.rand(-30, 30), vy: 50, t: 0 });
+            G.Audio.sfx('zap');
+          }
+        }
+
         /* ---- פצצות ---- */
         for (const bo of this.bombs) {
           bo.t += dt;
@@ -246,6 +267,13 @@
           ctx.restore();
         }
 
+        /* עוזרי המועצה */
+        for (const m of this.minions) {
+          G.Art.councilPod(ctx, m.which, m.x, m.y, {
+            t: this.t + m.ph, facing: m.x > this.play.player.x ? -1 : 1, angry: true, scale: 0.82
+          });
+        }
+
         /* הבוס */
         if (!(b.invuln > 0 && Math.floor(b.invuln * 20) % 2 === 0 && b.state !== 'defeated')) {
           ctx.save();
@@ -267,7 +295,7 @@
         }
 
         /* חברים מריעים בצדדים */
-        const cheer = ['tails', 'knuckles', 'amy', 'cream', 'silver', 'shadow'];
+        const cheer = this.council ? ['nine', 'dread', 'thorn', 'tails', 'knuckles', 'amy'] : ['tails', 'knuckles', 'amy', 'cream', 'silver', 'shadow'];
         cheer.forEach((f, i) => {
           const side = i % 2 === 0 ? 1 : -1;
           const x = side > 0 ? 34 + Math.floor(i / 2) * 44 : 1466 - Math.floor(i / 2) * 44;
@@ -286,10 +314,10 @@
 
         /* פס חיים של הבוס */
         const bw = 380, bx = (G.W - bw) / 2;
-        U.text(ctx, 'ד"ר אגמן', G.W / 2, 28, { size: 20, color: '#ff9a8a' });
-        G.UI.bar(ctx, bx, 42, bw, 20, Math.max(0, b.hp) / MAX_HP, '#ff5a4a', '#ffd447');
-        for (let i = 1; i < MAX_HP; i++) {
-          const x = bx + 3 + (i / MAX_HP) * (bw - 6);
+        U.text(ctx, this.council ? 'מועצת הכאוס' : 'ד"ר אגמן', G.W / 2, 28, { size: 20, color: '#ff9a8a' });
+        G.UI.bar(ctx, bx, 42, bw, 20, Math.max(0, b.hp) / b.maxHp, '#ff5a4a', '#ffd447');
+        for (let i = 1; i < b.maxHp; i++) {
+          const x = bx + 3 + (i / b.maxHp) * (bw - 6);
           ctx.fillStyle = 'rgba(8,12,34,.7)';
           ctx.fillRect(x - 1, 45, 2, 14);
         }
@@ -310,7 +338,7 @@
           ctx.save(); ctx.globalAlpha = k;
           G.UI.resultCard(ctx, {
             k,
-            title: 'ניצחת את אגמן!',
+            title: this.council ? 'ניצחת את המועצה!' : 'ניצחת את אגמן!',
             rows: [
               ['פגיעות שספגת', String(this.play.hits)],
               ['טבעות', String(this.play.ringsCollected)],

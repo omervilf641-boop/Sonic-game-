@@ -15,6 +15,7 @@
     character: 'sonic',     /* הדמות שנבחרה */
     unlockedChars: [],      /* דמויות שנפתחו מחוץ להצלה (מתנות) */
     stars: {},              /* שלב -> הושג יעד הטבעות */
+    shards: 0,              /* רסיסי פריזמה שנאספו (המשך) */
     totalRings: 0,
     finished: false
   };
@@ -111,6 +112,8 @@
       if (blocked && blocked.indexOf(c) !== -1) c = 'sonic';
       return c;
     },
+
+    addShard() { this.data.shards = (this.data.shards || 0) + 1; this.save(); },
 
     setStar(step) {
       if (!this.data.stars['step' + step]) { this.data.stars['step' + step] = true; this.save(); return true; }

@@ -27,13 +27,7 @@
         this.play.player.opt.canRoll = true;
         this.t = 0;
         this.time = 0;
-        this.count = 3.2;          if (this.leadMsg) {
-          ctx.save(); ctx.globalAlpha = Math.min(1, this.leadMsg.t * 1.6);
-          G.UI.pill(ctx, G.W / 2, 96, this.leadMsg.text, 'rgba(10,18,44,.85)', this.leadMsg.color, 19);
-          ctx.restore();
-        }
-
-        /* ספירה לאחור */
+        this.count = 3.2;
         this.finished = false;
         this.resultT = 0;
         this.medal = null;
@@ -190,8 +184,12 @@
             rows: [
               ['הזמן שלך', U.fmtTime(this.time)],
               [this.rivalName, U.fmtTime(this.rivalTime) + (this.beatRival ? '   ניצחת! 🏆' : '')],
-              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
+              ['טבעות', this.play.ringsCollected + '/' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
+            hint2: (function () {
+              const rw = G.STEP_REWARDS && G.STEP_REWARDS[this.stepIndex];
+              return rw && rw.char ? 'רסיס נאסף! ' + G.CHARS[rw.char].name + ' הצטרף אליך' : '';
+            }).call(this),
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''
           });
           if (this.medal) {

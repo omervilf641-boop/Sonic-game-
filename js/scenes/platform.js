@@ -97,9 +97,13 @@
             title: 'שלב הושלם!',
             rows: [
               ['זמן', U.fmtTime(this.time)],
-              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')],
+              ['טבעות', this.play.ringsCollected + '/' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')],
               ['רובוטים', String(Math.floor((this.play.score || 0) / 100))]
             ],
+            hint2: (function () {
+              const rw = G.STEP_REWARDS && G.STEP_REWARDS[this.stepIndex];
+              return rw && rw.char ? 'רסיס נאסף! ' + G.CHARS[rw.char].name + ' הצטרף אליך' : '';
+            }).call(this),
             hint: this.resultT > 1.4 ? 'לחצו רווח כדי להמשיך' : ''
           });
           ctx.restore();

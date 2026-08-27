@@ -5,11 +5,12 @@
   'use strict';
   const U = G.U;
 
-  const ORDER = ['sonic', 'tails', 'knuckles', 'amy', 'cream', 'silver', 'shadow'];
+  const ORDER = ['sonic', 'tails', 'knuckles', 'amy', 'cream', 'silver', 'shadow', 'nine', 'dread', 'thorn'];
   const WHERE = {
     tails: 'יער הלחש', knuckles: 'יער הלחש',
     amy: 'פסגת הקרח', cream: 'פסגת הקרח',
-    silver: 'הר האש', shadow: 'הר האש'
+    silver: 'הר האש', shadow: 'הר האש',
+    nine: 'ניו־יוק סיטי', dread: 'מרוץ הפיראטים', thorn: 'מבוך הג׳ונגל'
   };
 
   G.Engine_addCharSelect = function () {
@@ -25,11 +26,11 @@
       },
 
       slotRect(i) {
-        const n = ORDER.length, w = 104, gap = 8;
+        const n = ORDER.length, w = 88, gap = 6;
         const total = n * w + (n - 1) * gap;
         const x0 = (G.W - total) / 2;
         /* מימין לשמאל */
-        return { x: x0 + (n - 1 - i) * (w + gap), y: 396, w, h: 118 };
+        return { x: x0 + (n - 1 - i) * (w + gap), y: 400, w, h: 112 };
       },
 
       move(d) {
@@ -94,10 +95,10 @@
         ctx.globalAlpha = open ? 1 : 0.35;
         if (!open) ctx.filter = 'grayscale(1)';
         const sc = 2.25 + Math.max(0, this.pop) * 0.12;
-        G.Art.char(ctx, id, 232, 336 + bob, {
+        G.Art.char(ctx, id, 232, 330 + bob, {
           t, scale: sc, facing: -1, anim: 'idle',
           armUp: open && Math.sin(t * 0.9) > 0.4,
-          hammer: id === 'amy', smile: 'big'
+          hammer: id === 'amy' || id === 'thorn', smile: 'big'
         });
         ctx.restore();
 
@@ -123,7 +124,7 @@
           G.UI.button(ctx, 590, 288, 200, 46, isCur ? 'נבחר ✓' : 'בחרו אותי!', !isCur);
         } else {
           U.text(ctx, '🔒 עדיין נעול', 848, 200, { size: 22, align: 'right', color: '#ff9a8a' });
-          U.text(ctx, 'הצילו את ' + c.name + ' ב"' + (WHERE[id] || 'פרק 4') + '"', 848, 242,
+          U.text(ctx, 'סיימו את "' + (WHERE[id] || 'פרק 4') + '" כדי לפתוח', 848, 242,
             { size: 18, align: 'right', color: '#bcd0ff' });
           U.text(ctx, 'ואז אפשר יהיה לשחק בו', 848, 274, { size: 16, align: 'right', color: '#8a95bd' });
         }
@@ -146,13 +147,13 @@
           ctx.save();
           ctx.globalAlpha = un ? 1 : 0.3;
           if (!un) ctx.filter = 'grayscale(1)';
-          G.Art.char(ctx, cid, r.x + r.w / 2, r.y + r.h - 26, {
-            t: t + i * 0.5, scale: 0.62, facing: -1, anim: 'idle', shadow: false
+          G.Art.char(ctx, cid, r.x + r.w / 2, r.y + r.h - 24, {
+            t: t + i * 0.5, scale: 0.54, facing: -1, anim: 'idle', shadow: false
           });
           ctx.restore();
 
-          U.text(ctx, G.CHARS[cid].name, r.x + r.w / 2, r.y + r.h - 12,
-            { size: 14, color: un ? '#ffffff' : '#78809f' });
+          U.text(ctx, G.CHARS[cid].name, r.x + r.w / 2, r.y + r.h - 10,
+            { size: 12, color: un ? '#ffffff' : '#78809f' });
           if (!un) U.text(ctx, '🔒', r.x + r.w / 2, r.y + 26, { size: 20, shadow: false });
           ctx.restore();
         });

@@ -90,7 +90,48 @@
       quills: 'fanUp', quillN: 5, quillLen: 41, stripe: '#e0433f',
       ruff: '#ffffff', cuffs: '#ffd447',
       brow: true
-    }
+    },
+
+    /* ===== גרסאות משאטרספייס (המשך המשחק) ===== */
+    nine: {
+      name: 'ניין',
+      arm: 'body',
+      ability: 'rocket', abilityName: 'מנוע זנב', abilityHint: 'לחצו קפיצה באוויר לזינוק גבוה',
+      body: '#3f4a63', bodyDark: '#232b3c', bodyLight: '#66748f',
+      skin: '#e8eef6', skinDark: '#c3cddb',
+      shoe: '#e8933a', shoeDark: '#a95f14', shoes: 'sneaker',
+      eye: '#f5c542',
+      quills: 'none', bangs: 3,
+      belly: '#e8eef6', bellyStyle: 'oval',
+      twinTails: true, mechTails: true, goggles: true, sockCuff: true,
+      cuffs: '#e8933a',
+      headScale: 1.04
+    },
+    dread: {
+      name: 'דרד',
+      arm: 'body',
+      ability: 'grapple', abilityName: 'וו־אחיזה', abilityHint: 'לחצו קפיצה באוויר, ואפשר פעמיים',
+      body: '#c9382f', bodyDark: '#8a1c17', bodyLight: '#f06a5e',
+      skin: '#f6c98f', skinDark: '#d9a566',
+      shoe: '#4a3520', shoeDark: '#2b1d10', shoes: 'knux',
+      eye: '#8a5cd6',
+      quills: 'dreads',
+      belly: '#fff3d6', bellyStyle: 'crescent',
+      mitts: true, brow: true, pirate: true,
+      bodyW: 13.4, headScale: 1.05
+    },
+    thorn: {
+      name: 'ת׳ורן',
+      arm: 'skin',
+      ability: 'vine', abilityName: 'זינוק גפן', abilityHint: 'לחצו קפיצה שוב באוויר וזנקו קדימה',
+      body: '#e05a92', bodyDark: '#a82f66', bodyLight: '#ff96c2',
+      skin: '#f6c98f', skinDark: '#d9a566',
+      shoe: '#4f7d33', shoeDark: '#2f4d1c', shoes: 'boot',
+      eye: '#2ecc71',
+      quills: 'bob',
+      dress: '#4f7d33', dressTrim: '#a8e05a',
+      cuffs: '#a8e05a', lashes: true, leafCrown: true
+    },
   };
 
   G.FRIENDS = ['tails', 'knuckles', 'amy', 'cream', 'silver', 'shadow'];
@@ -199,6 +240,53 @@
       water: '#5f6394',
       accent: '#9ad8ff',
       stars: true
-    }
+    },
+
+    /* ===== עולמות ההמשך ===== */
+    newyoke: {
+      light: '#ff4fd8', lightA: 0.14, fg: 'panel',
+      name: 'ניו־יוק סיטי',
+      sky: ['#0a0620', '#2a0f4a', '#57197a'],
+      sun: '#ff6ad5',
+      farHill: '#1b1136', farHill2: '#120b26',
+      midHill: '#2a1a4e', midHill2: '#1c1136',
+      groundTop: '#5de0ff', groundTop2: '#2a8fb8',
+      dirt: '#2b2140', dirt2: '#1a1329', dirtLine: '#0e0a1a',
+      tree: '#3a2a66', trunk: '#3c3358',
+      cloud: 'rgba(255,90,220,.16)',
+      water: '#5de0ff',
+      accent: '#ff4fd8',
+      neon: true
+    },
+    noplace: {
+      light: '#ffd48a', lightA: 0.10, fg: 'cloud',
+      name: 'אין־מקום',
+      sky: ['#1d4a8a', '#4f9bd4', '#ffc98a'],
+      sun: '#fff0c0',
+      farHill: '#2f6fa8', farHill2: '#23557f',
+      midHill: '#3f88bd', midHill2: '#2f6fa8',
+      groundTop: '#8a6b3f', groundTop2: '#6a5030',
+      dirt: '#7a5a34', dirt2: '#5a4124', dirtLine: '#3d2b17',
+      tree: '#2f7d55', trunk: '#5a4124',
+      cloud: 'rgba(255,255,255,.92)',
+      water: '#2f8fd4',
+      accent: '#ffd447',
+      sails: true
+    },
+    boscage: {
+      light: '#a8ff8a', lightA: 0.13, fg: 'leaf',
+      name: 'מבוך הג׳ונגל',
+      sky: ['#0d3a24', '#1f6e40', '#63c17a'],
+      sun: '#d8ffa8',
+      farHill: '#0f5232', farHill2: '#0a3a24',
+      midHill: '#166b40', midHill2: '#0f5232',
+      groundTop: '#3fbf6a', groundTop2: '#2a8f4c',
+      dirt: '#6b4f2a', dirt2: '#4d391e', dirtLine: '#332614',
+      tree: '#0e4a2e', trunk: '#5a4124',
+      cloud: 'rgba(190,255,200,.28)',
+      water: '#2f9b7a',
+      accent: '#a8ff8a',
+      vines: true
+    },
   };
 })(window.G);

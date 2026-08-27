@@ -27,7 +27,7 @@
 
     /* ידיים אחורה */
     ctx.save(); ctx.translate(-26, -46); ctx.rotate(-0.55 - arm);
-    ctx.beginPath(); U.roundRect(ctx, -6, -5, 12, 24, 6); fo(ctx, '#c22f26', 1.9);
+    ctx.beginPath(); U.roundRect(ctx, -6, -5, 12, 24, 6); fo(ctx, o.coatDark || '#c22f26', 1.9);
     ctx.beginPath(); U.roundRect(ctx, -6.5, 14, 13, 6, 3); fo(ctx, '#f5b81c', 1.4);
     ctx.beginPath(); ctx.arc(0, 26, 7, 0, 6.2832); fo(ctx, '#ffffff', 1.7, 'rgba(34,30,66,.55)');
     ctx.restore();
@@ -42,10 +42,11 @@
     }
 
     /* גוף ביצה */
+    const coatA = o.coat || '#ef4a3c', coatB = o.coatDark || '#b8261f';
     ctx.beginPath();
     ctx.ellipse(0, -40, 27, 29, 0, 0, 6.2832);
     const bg = ctx.createLinearGradient(-20, -66, 20, -14);
-    bg.addColorStop(0, '#ef4a3c'); bg.addColorStop(1, '#b8261f');
+    bg.addColorStop(0, coatA); bg.addColorStop(1, coatB);
     fo(ctx, bg, 2.3);
     /* רוכסן וכפתורים */
     ctx.beginPath(); ctx.moveTo(0, -66); ctx.lineTo(0, -14);
@@ -60,7 +61,7 @@
 
     /* יד קדמית */
     ctx.save(); ctx.translate(25, -46); ctx.rotate(0.5 + arm);
-    ctx.beginPath(); U.roundRect(ctx, -6, -5, 12, 24, 6); fo(ctx, '#ef4a3c', 1.9);
+    ctx.beginPath(); U.roundRect(ctx, -6, -5, 12, 24, 6); fo(ctx, o.coat || '#ef4a3c', 1.9);
     ctx.beginPath(); U.roundRect(ctx, -6.5, 14, 13, 6, 3); fo(ctx, '#f5b81c', 1.4);
     ctx.beginPath(); ctx.arc(0, 26, 7, 0, 6.2832); fo(ctx, '#ffffff', 1.7, 'rgba(34,30,66,.55)');
     ctx.restore();
@@ -98,7 +99,7 @@
     ctx.quadraticCurveTo(35, my + 4, 27, my - 2);
     ctx.quadraticCurveTo(12, my - 9, 0, my - 4);
     ctx.closePath();
-    fo(ctx, '#c8571f', 2.1);
+    fo(ctx, o.stache || '#c8571f', 2.1);
     ctx.save(); ctx.globalAlpha = 0.28; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-6, my - 2); ctx.quadraticCurveTo(-17, my - 4, -24, my + 1);
     ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff'; ctx.stroke();
@@ -142,7 +143,7 @@
     ctx.save();
     ctx.scale(facing, 1);
     ctx.translate(0, 22); ctx.scale(0.62, 0.62);
-    drawEggman(ctx, 0, 0, { t, facing: 1, angry: o.angry, scale: 1 });
+    drawEggman(ctx, 0, 0, { t, facing: 1, angry: o.angry, scale: 1, coat: o.coat, coatDark: o.coatDark, stache: o.stache });
     ctx.restore();
 
     /* קערת הרחפן */
@@ -152,7 +153,7 @@
     ctx.quadraticCurveTo(46, 26, 42, -4);
     ctx.closePath();
     const gg = ctx.createLinearGradient(0, -6, 0, 29);
-    gg.addColorStop(0, '#ffe066'); gg.addColorStop(0.6, '#f0b400'); gg.addColorStop(1, '#b57c05');
+    gg.addColorStop(0, o.podA || '#ffe066'); gg.addColorStop(0.6, o.podB || '#f0b400'); gg.addColorStop(1, o.podC || '#b57c05');
     fo(ctx, gg, 2.4);
     ctx.beginPath(); U.roundRect(ctx, -41, 1, 82, 8, 4);
     fo(ctx, '#d9382e', 1.4);
@@ -286,6 +287,27 @@
     });
     ctx.restore();
   }
+
+  /* מועצת הכאוס — שלושה אגמנים משברי־מרחב שונים */
+  const COUNCIL = {
+    boss:  { coat: '#ef4a3c', coatDark: '#b8261f', stache: '#c8571f', scale: 1.00, name: 'ד"ר אגמן' },
+    tall:  { coat: '#7a4ad8', coatDark: '#4e2b9c', stache: '#b9a6e8', scale: 0.86, thin: true, name: 'ד"ר דיפ' },
+    small: { coat: '#f0a022', coatDark: '#b96f08', stache: '#8a5a2b', scale: 0.72, name: 'ד"ר באבל' }
+  };
+  A.COUNCIL = COUNCIL;
+
+  A.councilPod = function (ctx, which, x, y, o) {
+    o = o || {};
+    const c = COUNCIL[which] || COUNCIL.boss;
+    ctx.save();
+    ctx.translate(x, y);
+    if (c.thin) ctx.scale(0.82, 1.14);
+    drawEggmobile(ctx, 0, 0, Object.assign({}, o, {
+      scale: (o.scale == null ? 1 : o.scale) * c.scale,
+      coat: c.coat, coatDark: c.coatDark, stache: c.stache
+    }));
+    ctx.restore();
+  };
 
   A.eggman = drawEggman;
   A.eggmobile = drawEggmobile;

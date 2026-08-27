@@ -94,7 +94,7 @@
 
         /* מונה חברים */
         const cx = G.W / 2;
-        G.UI.pill(ctx, cx, 32, 'חברים ששוחררו: ' + this.freed + ' / ' + this.need,
+        G.UI.pill(ctx, cx, 32, 'חברים ששוחררו: ' + this.freed + '/' + this.need,
           'rgba(10,18,44,.75)', this.freed >= this.need ? '#8effc0' : '#fff', 18);
 
         /* דיבור של החבר */
@@ -139,11 +139,15 @@
             k,
             title: 'העולם שוחרר!',
             rows: [
-              ['חברים', this.freed + ' / ' + this.need],
-              ['גבישים', this.play.gemsGot + ' / ' + this.L.gems.length],
-              ['טבעות', this.play.ringsCollected + ' / ' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
+              ['חברים', this.freed + '/' + this.need],
+              ['גבישים', this.play.gemsGot + '/' + this.L.gems.length],
+              ['טבעות', this.play.ringsCollected + '/' + this.play.ringTarget + (this.gotStar ? '  ⭐' : '')]
             ],
-            hint2: 'עכשיו אפשר לשחק בהם! (C במפת הפרקים)',
+            hint2: (function () {
+              const rw = G.STEP_REWARDS && G.STEP_REWARDS[this.stepIndex];
+              return rw && rw.char ? 'רסיס נאסף! ' + G.CHARS[rw.char].name + ' הצטרפה אליך'
+                                   : 'עכשיו אפשר לשחק בהם! (C במפת הפרקים)';
+            }).call(this),
             hint: this.resultT > 1.0 ? 'לחצו רווח כדי להמשיך' : ''
           });
           this.L.capsules.forEach((c, i) => {

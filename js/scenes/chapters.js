@@ -39,7 +39,7 @@
       this.fadeIn = 1;
     }
 
-    say(text, dur, color) { this.msg = { text, t: dur || 2.2, color }; }
+    say(text, dur, color, y) { this.msg = { text, t: dur || 2.2, color, y: y || 92 }; }
 
     /* המרה מקואורדינטות עולם לקואורדינטות מסך (מתחשב בזום) */
     toScreen(x, y) {
@@ -534,7 +534,7 @@
       if (this.msg) {
         const a = Math.min(1, this.msg.t * 2.2);
         ctx.save(); ctx.globalAlpha = a;
-        G.UI.pill(ctx, G.W / 2, 92, this.msg.text, 'rgba(10,18,44,.82)', this.msg.color || '#fff', 20);
+        G.UI.pill(ctx, G.W / 2, this.msg.y || 92, this.msg.text, 'rgba(10,18,44,.82)', this.msg.color || '#fff', 20);
         ctx.restore();
       }
       /* רמז יכולת בתחילת השלב */
@@ -606,7 +606,11 @@
     { step: 9, chapter: 4, title: 'יער הלחש', sub: 'טיילס ונאקלס', theme: 'forest', icon: 'save' },
     { step: 10, chapter: 4, title: 'פסגת הקרח', sub: 'איימי וקרים', theme: 'ice', icon: 'save' },
     { step: 11, chapter: 4, title: 'הר האש', sub: 'סילבר ושאדו', theme: 'lava', icon: 'save' },
-    { step: 13, chapter: 5, title: 'קרב הסיום', sub: 'נגד אגמן', theme: 'space', icon: 'boss' }
+    { step: 13, chapter: 5, title: 'קרב הסיום', sub: 'נגד אגמן', theme: 'space', icon: 'boss' },
+    { step: 18, chapter: 1, camp: 2, title: 'ניו־יוק סיטי', sub: 'הרסיס של ניין', theme: 'newyoke', icon: 'zone' },
+    { step: 20, chapter: 2, camp: 2, title: 'מרוץ הפיראטים', sub: 'הרסיס של דרד', theme: 'noplace', icon: 'race' },
+    { step: 22, chapter: 3, camp: 2, title: 'מבוך הג׳ונגל', sub: 'הרסיס של ת׳ורן', theme: 'boscage', icon: 'save' },
+    { step: 25, chapter: 4, camp: 2, title: 'מועצת הכאוס', sub: 'שלושה אגמנים', theme: 'newyoke', icon: 'boss' }
   ];
 
   G.Engine_addChapters = function () {
@@ -623,7 +627,7 @@
       },
       update(dt) {
         this.t += dt;
-        const cols = 3;
+        const cols = 4;
         if (G.Input.pressed('right')) { this.sel = Math.max(0, this.sel - 1); G.Audio.sfx('move'); }
         if (G.Input.pressed('left')) { this.sel = Math.min(CARDS.length - 1, this.sel + 1); G.Audio.sfx('move'); }
         if (G.Input.pressed('down')) { this.sel = Math.min(CARDS.length - 1, this.sel + cols); G.Audio.sfx('move'); }
@@ -649,11 +653,11 @@
         G.startStep(c.step);
       },
       cardRect(i) {
-        const cols = 3, cw = 262, ch = 100, gx = 18, gy = 14;
+        const cols = 4, cw = 196, ch = 84, gx = 12, gy = 12;
         const col = i % cols, row = Math.floor(i / cols);
         const totalW = cols * cw + (cols - 1) * gx;
         const x0 = (G.W - totalW) / 2;
-        return { x: x0 + (cols - 1 - col) * (cw + gx), y: 108 + row * (ch + gy), w: cw, h: ch };
+        return { x: x0 + (cols - 1 - col) * (cw + gx), y: 96 + row * (ch + gy), w: cw, h: ch };
       },
       hitTest(x, y) {
         if (x > G.W - 130 && y < 60) return 'back';
@@ -670,7 +674,16 @@
         ctx.fillStyle = 'rgba(6,10,32,.62)';
         ctx.fillRect(0, 0, G.W, G.H);
 
-        U.text(ctx, 'בחרו שלב', G.W / 2, 62, { size: 40, color: '#ffd447' });
+        U.text(ctx, 'בחרו שלב', G.W / 2, 50, { size: 34, color: '#ffd447' });
+        if (G.Save.data.shards > 0) {
+          for (let i = 0; i < 3; i++) {
+            ctx.save();
+            ctx.globalAlpha = i < G.Save.data.shards ? 1 : 0.22;
+            G.Art.shard(ctx, 120 + i * 40, 48, this.t + i, 0.62);
+            ctx.restore();
+          }
+          U.text(ctx, 'רסיסים', 60, 48, { size: 13, color: '#c9a8ff' });
+        }
         const prog = G.Save.data.progress;
 
         CARDS.forEach((c, i) => {
@@ -700,33 +713,35 @@
           U.roundRect(ctx, r.x, r.y, r.w, r.h, 16); ctx.stroke();
 
           /* מספר פרק */
-          U.roundRect(ctx, r.x + r.w - 46, r.y + 10, 36, 26, 8);
-          ctx.fillStyle = 'rgba(10,14,36,.7)'; ctx.fill();
-          U.text(ctx, 'פרק ' + c.chapter, r.x + r.w - 28, r.y + 23, { size: 12, color: '#bcd0ff' });
+          const tagW = c.camp === 2 ? 104 : 36;
+          U.roundRect(ctx, r.x + r.w - tagW - 8, r.y + 7, tagW, 22, 7);
+          ctx.fillStyle = c.camp === 2 ? 'rgba(90,46,200,.75)' : 'rgba(10,14,36,.7)'; ctx.fill();
+          U.text(ctx, (c.camp === 2 ? 'הרפתקה 2 · ' : '') + 'פרק ' + c.chapter, r.x + r.w - tagW / 2 - 8, r.y + 18,
+            { size: 11, color: c.camp === 2 ? '#e6d4ff' : '#bcd0ff' });
 
-          U.text(ctx, c.title, r.x + r.w - 18, r.y + 50, { size: 22, align: 'right', color: locked ? '#7f88b0' : '#ffffff' });
-          U.text(ctx, c.sub, r.x + r.w - 18, r.y + 76, { size: 14, align: 'right', color: locked ? '#5f6890' : '#bcd0ff' });
+          U.text(ctx, c.title, r.x + r.w - 14, r.y + 46, { size: 18, align: 'right', color: locked ? '#7f88b0' : '#ffffff' });
+          U.text(ctx, c.sub, r.x + r.w - 14, r.y + 68, { size: 12, align: 'right', color: locked ? '#5f6890' : '#bcd0ff' });
 
           if (locked) {
-            U.text(ctx, '🔒', r.x + 34, r.y + r.h / 2, { size: 30, shadow: false });
+            U.text(ctx, '🔒', r.x + 26, r.y + r.h / 2, { size: 24, shadow: false });
           } else if (done) {
             ctx.save();
-            ctx.beginPath(); ctx.arc(r.x + 34, r.y + r.h / 2, 15, 0, 6.2832);
+            ctx.beginPath(); ctx.arc(r.x + 26, r.y + r.h / 2, 12, 0, 6.2832);
             ctx.fillStyle = '#2ecc71'; ctx.fill();
-            ctx.lineWidth = 3.4; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
+            ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.moveTo(r.x + 27, r.y + r.h / 2); ctx.lineTo(r.x + 33, r.y + r.h / 2 + 6);
-            ctx.lineTo(r.x + 43, r.y + r.h / 2 - 7); ctx.stroke();
+            ctx.moveTo(r.x + 20, r.y + r.h / 2); ctx.lineTo(r.x + 25, r.y + r.h / 2 + 5);
+            ctx.lineTo(r.x + 33, r.y + r.h / 2 - 6); ctx.stroke();
             ctx.restore();
           } else {
-            U.text(ctx, '▶', r.x + 34, r.y + r.h / 2, { size: 26, color: '#ffd447' });
+            U.text(ctx, '▶', r.x + 26, r.y + r.h / 2, { size: 22, color: '#ffd447' });
           }
 
           /* מדליה במרוצים */
           const med = G.Save.data.medals['step' + c.step];
-          if (med) G.Art.medal(ctx, r.x + 34, r.y + r.h - 24, med, 0.62);
+          if (med) G.Art.medal(ctx, r.x + 26, r.y + r.h - 20, med, 0.5);
           if (G.Save.hasStar(c.step)) {
-            U.star(ctx, r.x + r.w - 30, r.y + r.h - 22, 5, 9, 4, 0);
+            U.star(ctx, r.x + r.w - 24, r.y + r.h - 18, 5, 8, 3.5, 0);
             ctx.fillStyle = '#ffd447'; ctx.fill();
             ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(90,60,0,.6)'; ctx.stroke();
           }
@@ -734,7 +749,7 @@
         });
 
         /* דמות נבחרת + מעבר למסך בחירת דמות */
-        const y = 452;
+        const y = 442;
         const cur = G.Save.activeCharacter();
         U.text(ctx, 'משחקים עם:', G.W - 30, y + 30, { size: 17, align: 'right', color: '#bcd0ff' });
         G.Art.char(ctx, cur, G.W - 150, y + 62, { t: this.t, scale: 0.62, facing: -1, anim: 'idle', shadow: false });

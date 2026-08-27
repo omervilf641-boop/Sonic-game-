@@ -125,6 +125,8 @@
       this.winT = 0;
       this.controlLock = 0;
       this.airUsed = false;
+      this.hooks = 2;
+      this.hookT = 0;
       this.hoverT = 0;
       this.floatT = 0;
       this.gliding = false;
@@ -290,7 +292,7 @@
       const ab = this.opt.ability;
       this.gliding = false;
       this.hovering = false;
-      if (this.grounded) { this.airUsed = false; this.hoverT = 1.5; this.floatT = 0; }
+      if (this.grounded) { this.airUsed = false; this.hoverT = 1.5; this.floatT = 0; this.hooks = 2; }
 
       if (!this.grounded && !locked && ab) {
         if (ab === 'doubleJump' && jumpPress && !this.airUsed && this.coyote <= 0) {
@@ -311,6 +313,36 @@
           for (let i = 0; i < 10; i++) {
             G.Engine.particles.speedLine(this.x - this.facing * i * 14, this.y - 12 - i * 2, this.facing, 34);
           }
+        } else if (ab === 'rocket' && jumpPress && !this.airUsed) {
+          this.airUsed = true;
+          this.vy = P.JUMP * 1.15;
+          this.jumpHeld = true; this.noCut = false;
+          G.Audio.sfx('boost');
+          G.Engine.shake(4, 0.16);
+          G.Engine.particles.burst(this.x, this.y - 6, 16, {
+            color: ['#ffb04a', '#ffe36a', '#ffffff'], speedMax: 240, lifeMax: 0.6,
+            g: 180, angle: Math.PI / 2, spread: 0.8
+          });
+        } else if (ab === 'vine' && jumpPress && !this.airUsed) {
+          this.airUsed = true;
+          this.vy = P.JUMP * 0.82;
+          this.vx = this.facing * Math.max(Math.abs(this.vx), 470);
+          this.jumpHeld = true; this.noCut = false;
+          G.Audio.sfx('spring');
+          G.Engine.particles.burst(this.x, this.y - 20, 14, {
+            kind: 'star', color: ['#a8e05a', '#7fc94e', '#ffffff'], speedMax: 220, lifeMax: 0.6, g: 200
+          });
+        } else if (ab === 'grapple' && jumpPress && this.hooks > 0) {
+          /* וו־אחיזה של קפטן דרד — נזרק באלכסון, ואפשר פעמיים באוויר */
+          this.hooks--;
+          this.vy = P.JUMP * 0.72;
+          this.vx = this.facing * Math.max(Math.abs(this.vx), 445);
+          this.hookT = 0.28;
+          this.jumpHeld = true; this.noCut = false;
+          G.Audio.sfx('spring');
+          G.Engine.particles.burst(this.x + this.facing * 22, this.y - 26, 10, {
+            kind: 'star', color: ['#ffd447', '#f4ead6', '#ffffff'], speedMax: 200, lifeMax: 0.5, g: 220
+          });
         } else if (ab === 'float' && jumpPress && !this.airUsed) {
           this.airUsed = true;
           this.floatT = 1.15;
@@ -338,6 +370,8 @@
           this.hovering = true;
         }
       }
+
+      if (this.hookT > 0) this.hookT -= dt;
 
       /* ----- כבידה ----- */
       const g = (this.jumpHeld && this.vy < 0) ? P.GRAV_HOLD : P.GRAV;
@@ -514,6 +548,25 @@
         ctx.restore();
       }
       if (this.invuln > 0 && Math.floor(this.invuln * 22) % 2 === 0) return;
+
+      /* חבל הוו של קפטן דרד — נזרק קדימה ומעלה ונמתח לרגע */
+      if (this.hookT > 0) {
+        const k = this.hookT / 0.28;
+        const len = 78 * (1 - k) + 26;
+        const hx = this.x + this.facing * len, hy = this.y - 26 - len * 0.55;
+        ctx.save();
+        ctx.globalAlpha = 0.35 + k * 0.55;
+        ctx.strokeStyle = '#e8d8b0'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(this.x + this.facing * 6, this.y - 28);
+        ctx.quadraticCurveTo(this.x + this.facing * len * 0.6, this.y - 26 - len * 0.16, hx, hy);
+        ctx.stroke();
+        ctx.strokeStyle = '#b8b4c8'; ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 6.4, this.facing > 0 ? 0.5 : 2.0, this.facing > 0 ? 4.4 : 5.9);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       const anim = this.state === 'stand' ? 'idle' : this.state === 'win' ? 'idle' : this.state;
       G.Art.char(ctx, this.opt.charId || 'sonic', this.x, this.y, {
         t: this.animT,

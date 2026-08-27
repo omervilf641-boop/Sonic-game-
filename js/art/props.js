@@ -346,6 +346,93 @@
     ctx.restore();
   };
 
+  /* ---------- רסיס פריזמה ---------- */
+  A.shard = function (ctx, x, y, t, scale) {
+    const sc = scale || 1;
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 2) * 4);
+    ctx.scale(sc, sc);
+    ctx.rotate(Math.sin(t * 1.1) * 0.18);
+    const gl = ctx.createRadialGradient(0, 0, 3, 0, 0, 34);
+    gl.addColorStop(0, 'rgba(255,255,255,.45)');
+    gl.addColorStop(0.5, 'rgba(150,120,255,.30)');
+    gl.addColorStop(1, 'rgba(150,120,255,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(0, 0, 34, 0, 6.2832); ctx.fill();
+    /* גוף הגביש */
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(11, -6); ctx.lineTo(6, 18);
+    ctx.lineTo(-6, 18); ctx.lineTo(-11, -6);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(-11, -20, 11, 18);
+    g.addColorStop(0, '#e6d4ff'); g.addColorStop(0.45, '#9b6bff'); g.addColorStop(1, '#5a2ec8');
+    fo(ctx, g, 2, 'rgba(30,10,70,.75)');
+    /* פאות */
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(0, 18);
+    ctx.moveTo(-11, -6); ctx.lineTo(11, -6);
+    ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -20); ctx.lineTo(-11, -6); ctx.lineTo(0, -6); ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();
+    /* ניצוץ */
+    const k = U.wrap(t * 0.8, 1);
+    ctx.save();
+    ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9;
+    U.star(ctx, 6, -14, 4, 8, 2.4, t * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  };
+
+  /* ---------- פריזמת הפרדוקס ---------- */
+  A.prism = function (ctx, x, y, t, o) {
+    o = o || {};
+    const sc = o.scale == null ? 1 : o.scale;
+    const broken = o.broken || 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(sc, sc);
+    /* הילה */
+    const gl = ctx.createRadialGradient(0, 0, 10, 0, 0, 130);
+    gl.addColorStop(0, U.rgba('#ffffff', 0.5 - broken * 0.3));
+    gl.addColorStop(0.4, U.rgba('#9b6bff', 0.34));
+    gl.addColorStop(1, 'rgba(120,90,255,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(0, 0, 130, 0, 6.2832); ctx.fill();
+    /* טבעות מסתובבות */
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.rotate(t * (0.5 + i * 0.3) + i * 1.1);
+      ctx.strokeStyle = i % 2 ? '#7fe8ff' : '#c9a8ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 74 - i * 9, 26 + i * 8, 0, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    /* הגביש הגדול */
+    const spread = broken * 26;
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * 1.2566;
+      ctx.save();
+      ctx.translate(Math.cos(a) * spread, Math.sin(a) * spread);
+      ctx.rotate(broken * (i - 2) * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(0, -54); ctx.lineTo(28, -16); ctx.lineTo(17, 48);
+      ctx.lineTo(-17, 48); ctx.lineTo(-28, -16);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(-28, -54, 28, 48);
+      g.addColorStop(0, '#f0e6ff'); g.addColorStop(0.4, '#a97bff'); g.addColorStop(1, '#5a2ec8');
+      ctx.globalAlpha = i === 0 ? 1 : broken;
+      fo(ctx, g, 2.6, 'rgba(30,10,70,.8)');
+      ctx.restore();
+      if (broken <= 0) break;
+    }
+    ctx.restore();
+  };
+
   /* ---------- מדליה ---------- */
   A.medal = function (ctx, x, y, kind, s) {
     s = s || 1;

@@ -403,6 +403,155 @@
         ambient(ctx, th, camX, t, 'ember');
         break;
 
+      case 'newyoke': {
+        /* עיר ניאון — גורדי שחקים עם חלונות דולקים */
+        const ox = camX * 0.16, sp = 150;
+        for (let i = Math.floor((ox - 200) / sp); i <= Math.ceil((ox + G.W + 200) / sp); i++) {
+          const x = i * sp - ox;
+          const h = 150 + hash(i, 201) * 260;
+          const w = 78 + hash(i, 202) * 54;
+          ctx.fillStyle = th.farHill2;
+          ctx.fillRect(x, 470 - h, w, h + 120);
+        }
+        const ox2 = camX * 0.34, sp2 = 190;
+        for (let i = Math.floor((ox2 - 240) / sp2); i <= Math.ceil((ox2 + G.W + 240) / sp2); i++) {
+          const x = i * sp2 - ox2;
+          const h = 200 + hash(i, 203) * 250;
+          const w = 96 + hash(i, 204) * 66;
+          ctx.fillStyle = th.midHill;
+          ctx.fillRect(x, 500 - h, w, h + 120);
+          ctx.fillStyle = U.rgba(hash(i, 207) > 0.5 ? '#5de0ff' : '#ff4fd8', 0.55);
+          for (let cy = 500 - h + 18; cy < 500 - 24; cy += 26) {
+            for (let cx2 = x + 12; cx2 < x + w - 12; cx2 += 22) {
+              if (hash(Math.round(cx2 * 3 + cy), 205) > 0.42) ctx.fillRect(cx2, cy, 9, 12);
+            }
+          }
+          /* שלט ניאון */
+          if (hash(i, 206) > 0.6) {
+            ctx.save();
+            ctx.globalAlpha = 0.6 + Math.sin(t * 3 + i) * 0.3;
+            ctx.strokeStyle = '#ff4fd8'; ctx.lineWidth = 4;
+            ctx.strokeRect(x + 14, 500 - h + 30, w - 28, 40);
+            ctx.restore();
+          }
+        }
+        ambient(ctx, th, camX, t, 'spark');
+        break;
+      }
+
+      case 'noplace': {
+        /* ים ואיי סלע עם מפרשים */
+        ctx.save();
+        const wg = ctx.createLinearGradient(0, 400, 0, G.H);
+        wg.addColorStop(0, U.rgba(th.water, 0.85));
+        wg.addColorStop(1, U.rgba('#123a63', 0.95));
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.moveTo(-20, 430);
+        for (let x = -20; x <= G.W + 20; x += 24) {
+          ctx.lineTo(x, 424 + Math.sin(x * 0.02 + t * 1.6 - camX * 0.002) * 6);
+        }
+        ctx.lineTo(G.W + 20, G.H + 10); ctx.lineTo(-20, G.H + 10); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4;
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          const yy = 448 + k * 22;
+          for (let x = -20; x <= G.W + 20; x += 26) {
+            const py2 = yy + Math.sin(x * 0.05 + t * (2 + k * 0.4) - camX * 0.004) * 4;
+            if (x === -20) ctx.moveTo(x, py2); else ctx.lineTo(x, py2);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+        /* איי סלע צפים עם מפרשים */
+        const oxn = camX * 0.30, spn = 430;
+        for (let i = Math.floor((oxn - 300) / spn); i <= Math.ceil((oxn + G.W + 300) / spn); i++) {
+          const x = i * spn + hash(i, 211) * 250 - oxn;
+          const bob = Math.sin(t * 0.9 + i * 1.7) * 5;
+          const y = 250 + hash(i, 212) * 130 + bob;
+          const w = 96 + hash(i, 213) * 80;
+          const sway = Math.sin(t * 1.5 + i) * 0.05;
+          ctx.save();
+          /* גוף הסלע */
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y);
+          ctx.quadraticCurveTo(x + w * 0.16, y + 54, x, y + 74);
+          ctx.quadraticCurveTo(x - w * 0.22, y + 50, x - w / 2, y);
+          ctx.closePath();
+          const rg = ctx.createLinearGradient(x - w / 2, y, x + w * 0.4, y + 74);
+          rg.addColorStop(0, th.dirt); rg.addColorStop(1, th.dirt2);
+          ctx.fillStyle = rg; ctx.fill();
+          /* סדקים */
+          ctx.globalAlpha = 0.3; ctx.strokeStyle = th.dirtLine; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.16, y + 8); ctx.lineTo(x - w * 0.06, y + 30); ctx.lineTo(x - w * 0.16, y + 46);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          /* משטח עליון עם דשא */
+          ctx.fillStyle = th.groundTop2;
+          ctx.beginPath(); U.roundRect(ctx, x - w / 2, y - 7, w, 15, 6); ctx.fill();
+          ctx.fillStyle = th.groundTop;
+          ctx.beginPath(); U.roundRect(ctx, x - w / 2 + 2, y - 9, w - 4, 10, 5); ctx.fill();
+          /* תורן, בום ומפרש מתוח */
+          const my = y - 82 - hash(i, 215) * 14;
+          ctx.strokeStyle = '#6b4f2a'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, my); ctx.stroke();
+          ctx.save();
+          ctx.translate(x, my); ctx.rotate(sway);
+          ctx.beginPath();
+          ctx.moveTo(1, 2);
+          ctx.quadraticCurveTo(w * 0.44, 22, w * 0.30, 52);
+          ctx.quadraticCurveTo(w * 0.15, 46, 1, 50);
+          ctx.closePath();
+          const sc = hash(i, 214) > 0.5 ? '#f4ead6' : '#e8c9a0';
+          ctx.fillStyle = sc; ctx.fill();
+          ctx.globalAlpha = 0.35; ctx.fillStyle = '#8a6b42';
+          ctx.beginPath();
+          ctx.moveTo(1, 34); ctx.quadraticCurveTo(w * 0.22, 40, w * 0.31, 50);
+          ctx.quadraticCurveTo(w * 0.15, 46, 1, 50); ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = '#6b4f2a'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-2, 52); ctx.lineTo(w * 0.32, 52); ctx.stroke();
+          /* דגלון */
+          ctx.fillStyle = '#e8574a';
+          ctx.beginPath();
+          ctx.moveTo(1, -2); ctx.lineTo(22, 5); ctx.lineTo(1, 12); ctx.closePath(); ctx.fill();
+          ctx.restore();
+          ctx.restore();
+        }
+        clouds(ctx, th, camX, t, 0.5, 330, 1.5, 0.85, 51);
+        break;
+      }
+
+      case 'boscage': {
+        hills(ctx, camX, 0.15, 330, 320, 110, 200, th.farHill2, 41);
+        trees(ctx, th, camX, 0.26, 372, 120, 0.7, 61, 'blob');
+        hills(ctx, camX, 0.32, 392, 250, 85, 155, th.farHill, 51);
+        trees(ctx, th, camX, 0.5, 424, 130, 1.05, 71, 'blob');
+        hills(ctx, camX, 0.58, 446, 210, 60, 112, th.midHill, 81);
+        trees(ctx, th, camX, 0.8, 460, 165, 1.45, 91, 'blob');
+        /* גפנים תלויות מלמעלה */
+        const oxv = camX * 0.62, spv = 120;
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = Math.floor((oxv - 160) / spv); i <= Math.ceil((oxv + G.W + 160) / spv); i++) {
+          const x = i * spv + hash(i, 221) * 90 - oxv;
+          const len = 90 + hash(i, 222) * 190;
+          ctx.strokeStyle = U.rgba('#0e4a2e', 0.75);
+          ctx.lineWidth = 3.4;
+          ctx.beginPath();
+          ctx.moveTo(x, -10);
+          ctx.quadraticCurveTo(x + Math.sin(t * 0.7 + i) * 14, len * 0.6, x + Math.sin(t * 0.7 + i) * 22, len);
+          ctx.stroke();
+          ctx.fillStyle = hash(i, 223) > 0.6 ? '#c46bd8' : '#3fbf6a';
+          ctx.beginPath();
+          ctx.arc(x + Math.sin(t * 0.7 + i) * 22, len, 6.5, 0, 6.2832); ctx.fill();
+        }
+        ctx.restore();
+        ambient(ctx, th, camX, t, 'firefly');
+        break;
+      }
+
       case 'space': {
         /* פאנלים של תחנת חלל */
         const ox2 = camX * 0.3, sp2 = 300;

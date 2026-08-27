@@ -8,9 +8,11 @@
   G.Engine_addEnding = function () {
     G.Engine.add('ending', {
       canPause: false,
-      enter() {
+      enter(params) {
         this.t = 0;
         this.sel = 0;
+        this.final = !!(params && params.final);
+        this.stepIndex = params ? params.step : 15;
         G.Audio.music('victory');
         G.Save.data.finished = true;
         G.Save.save();
@@ -23,10 +25,15 @@
             c: U.pick(['#ffd447', '#63e8ff', '#ff7ab8', '#8effc0', '#ffffff'])
           });
         }
-        this.items = [
-          { label: 'לשחק שוב', act: () => G.Engine.go('chapters') },
-          { label: 'מסך פתיחה', act: () => G.Engine.go('title') }
-        ];
+        this.items = [];
+        if (!this.final) {
+          this.items.push({
+            label: 'הרפתקה 2 — רסיסי הפריזמה!',
+            act: () => { G.Save.complete(this.stepIndex); G.startStep(this.stepIndex + 1); }
+          });
+        }
+        this.items.push({ label: 'לשחק שוב', act: () => G.Engine.go('chapters') });
+        this.items.push({ label: 'מסך פתיחה', act: () => G.Engine.go('title') });
       },
       update(dt) {
         this.t += dt;
@@ -49,11 +56,17 @@
           this.items[this.sel].act();
         }
       },
-      itemRect(i) { return { x: G.W / 2 + (i === 0 ? 14 : -288), y: 466, w: 274, h: 48 }; },
+      itemRect(i) {
+        const n = this.items.length;
+        if (n <= 2) return { x: G.W / 2 + (i === 0 ? 14 : -288), y: 466, w: 274, h: 48 };
+        if (i === 0) return { x: G.W / 2 - 190, y: 418, w: 380, h: 46 };
+        return { x: G.W / 2 + (i === 1 ? 14 : -288), y: 476, w: 274, h: 44 };
+      },
       draw(ctx) {
         const t = this.t;
-        G.BG.draw(ctx, 'greenhill', t * 40, 0, t);
-        G.BG.groundBlock(ctx, -40, 436, G.W + 80, 160, G.THEMES.greenhill, { outline: false, radius: 0 });
+        const th = this.final ? 'greenhill' : 'greenhill';
+        G.BG.draw(ctx, th, t * 40, 0, t);
+        G.BG.groundBlock(ctx, -40, 436, G.W + 80, 160, G.THEMES[th], { outline: false, radius: 0 });
 
         /* קונפטי */
         for (const c of this.confetti) {
@@ -65,14 +78,15 @@
         }
 
         /* כל החבורה */
-        const all = ['shadow', 'silver', 'knuckles', 'tails', 'sonic', 'amy', 'cream'];
+        const all = this.final ? ['dread', 'nine', 'knuckles', 'sonic', 'tails', 'thorn', 'amy']
+                               : ['shadow', 'silver', 'knuckles', 'tails', 'sonic', 'amy', 'cream'];
         all.forEach((id, i) => {
           const x = 110 + i * 123;
           const bob = Math.sin(t * 3 + i * 0.7) * 6;
           G.Art.char(ctx, id, x, 436 - Math.abs(bob), {
             t: t + i * 0.4, scale: id === 'sonic' ? 1.35 : 1.1,
             facing: i < 3 ? 1 : -1, anim: 'idle', armUp: true, smile: 'big',
-            hammer: id === 'amy'
+            hammer: id === 'amy' || id === 'thorn'
           });
         });
 
@@ -80,12 +94,17 @@
         ctx.translate(G.W / 2, 96);
         const pop = U.easeOutBack(Math.min(1, t * 1.2));
         ctx.scale(pop, pop);
-        U.text(ctx, 'סיימת את המשחק!', 0, 0, { size: 54, color: '#ffd447', outline: 12, outlineColor: '#7a3a00' });
+        U.text(ctx, this.final ? 'העולם חזר לעצמו!' : 'סיימת את הרפתקה 1!', 0, 0,
+          { size: this.final ? 50 : 46, color: '#ffd447', outline: 12, outlineColor: '#7a3a00' });
         ctx.restore();
 
         const d = G.Save.data;
-        const rows = [
-          ['חברים שהוצלו', d.rescued.length + ' / 6'],
+        const rows = this.final ? [
+          ['רסיסי פריזמה', (d.shards || 0) + '/3'],
+          ['דמויות שנפתחו', G.Save.unlockedCount() + '/10'],
+          ['סה״כ טבעות', String(d.totalRings)]
+        ] : [
+          ['חברים שהוצלו', d.rescued.length + '/6'],
           ['סה״כ טבעות', String(d.totalRings)],
           ['מרחק שיא במרדף', Math.floor(d.bestRun) + ' מ׳']
         ];

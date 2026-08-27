@@ -473,8 +473,172 @@
     return L;
   }
 
+
+  /* ============================================================
+     המשך המשחק — שברי־המרחב
+     ============================================================ */
+
+  /* ניו־יוק סיטי — פלטפורמר עירוני מתפתל */
+  function newYoke() {
+    const L = new Builder('newyoke', 'ניו־יוק סיטי');
+    L.size(5400).start(140, 500);
+    const G0 = 520;
+    L.shard = true;
+
+    L.ground(-60, G0, 760);
+    L.sign(230, G0, 'מצאו את הרסיס!');
+    L.ringLine(340, G0 - 60, 5);
+    L.badnik('motobug', 600, G0, 110);
+
+    /* גגות עולים */
+    L.plat(820, G0 - 110, 220, 30);
+    L.plat(1120, G0 - 210, 220, 30);
+    L.plat(1420, G0 - 310, 240, 30);
+    L.ringLine(860, G0 - 160, 4);
+    L.ringLine(1160, G0 - 260, 4);
+    L.ringLine(1470, G0 - 360, 4);
+    L.badnik('buzzer', 1280, G0 - 400, 150);
+    L.itemBox(1520, G0 - 310, 'ring');
+
+    /* צניחה עם קפיצים */
+    L.ground(1720, G0, 520);
+    L.spring(1800, G0, 1180);
+    L.plat(1740, G0 - 290, 240, 30);
+    L.ringBlock(1790, G0 - 330, 4, 2);
+    L.checkpoint(2100, G0);
+    L.badnik('crab', 1980, G0, 90);
+
+    /* מסדרון ניאון עם קוצים */
+    L.ground(2320, G0, 760);
+    L.boost(2380, G0, 110, 780);
+    L.spike(2600, G0, 70);
+    L.jumpThrough(2540, G0 - 130, 200);
+    L.spike(2860, G0, 70);
+    L.jumpThrough(2800, G0 - 130, 200);
+    L.ringLine(2570, G0 - 180, 3);
+    L.ringLine(2830, G0 - 180, 3);
+
+    /* פלטפורמות נעות מעל הרחוב */
+    L.mover({ x: 3160, y: G0 - 90, w: 130, h: 26, ax: 0, ay: 120, period: 2.7 });
+    L.mover({ x: 3420, y: G0 - 160, w: 130, h: 26, ax: 130, ay: 0, period: 3.2, phase: 0.4 });
+    L.mover({ x: 3720, y: G0 - 100, w: 130, h: 26, ax: 0, ay: 130, period: 2.4 });
+    L.ringLine(3200, G0 - 150, 3);
+    L.ringLine(3470, G0 - 220, 3);
+    L.badnik('buzzer', 3560, G0 - 280, 160);
+
+    L.ground(3960, G0, 1400);
+    L.checkpoint(4060, G0);
+    L.loop(4280, G0 - 98, 98);
+    L.boost(4100, G0, 100, 760);
+    L.badnik('motobug', 4560, G0, 100);
+    L.ringArc(4780, G0 - 100, 7, 62);
+    L.itemBox(4920, G0, 'ring');
+    L.goal(5180, G0);
+    return L;
+  }
+
+  /* אין־מקום — מרוץ ספינות בשמי הים */
+  function noPlace() {
+    const L = new Builder('noplace', 'מרוץ הפיראטים');
+    L.size(7000).start(120, 480);
+    const G0 = 520;
+    L.shard = true;
+    L.medals = { gold: 26, silver: 34, bronze: 48 };
+    L.rival = { time: 34, name: 'קפטן דרד' };
+
+    L.ground(-60, G0, 900);
+    L.sign(200, G0, 'מנצח לוקח את הרסיס!');
+    L.boost(400, G0, 100, 780);
+    L.ringLine(560, G0 - 60, 8);
+    L.slope(840, G0, G0 - 90, 260);
+    L.ground(1100, G0 - 90, 260);
+    L.boost(1140, G0 - 90, 110, 840);
+    L.slope(1360, G0 - 90, G0 + 50, 280);
+    L.ground(1640, G0 + 50, 500);
+    L.loop(1880, G0 + 50 - 100, 100);
+    L.ringLine(1700, G0, 5);
+    L.boost(2040, G0 + 50, 110, 860);
+
+    L.slope(2140, G0 + 50, G0 - 70, 300);
+    L.ground(2440, G0 - 70, 480);
+    L.ringArc(2600, G0 - 160, 7, 66);
+    L.spring(2800, G0 - 70, 1160);
+    L.plat(2860, G0 - 330, 260, 30);
+    L.ringLine(2910, G0 - 380, 6);
+    L.ground(2920, G0 - 70, 220);
+
+    L.slope(3140, G0 - 70, G0 + 70, 320);
+    L.ground(3460, G0 + 70, 720);
+    L.boost(3500, G0 + 70, 120, 880);
+    L.loop(3760, G0 + 70 - 104, 104);
+    L.ringLine(3560, G0 + 20, 6);
+    L.slope(4180, G0 + 70, G0 - 50, 340);
+    L.ground(4520, G0 - 50, 640);
+    L.ringBlock(4620, G0 - 100, 6, 2);
+    L.boost(4920, G0 - 50, 110, 840);
+    L.slope(5160, G0 - 50, G0 + 60, 260);
+    L.ground(5420, G0 + 60, 720);
+    L.loop(5660, G0 + 60 - 98, 98);
+    L.ringLine(5470, G0 + 10, 5);
+    L.slope(6140, G0 + 60, G0, 220);
+    L.ground(6360, G0, 800);
+    L.boost(6410, G0, 120, 880);
+    L.ringArc(6620, G0 - 100, 9, 70);
+    L.goal(6860, G0);
+    return L;
+  }
+
+  /* מבוך הג'ונגל — חיפוש פתוח */
+  function boscageZone() {
+    const L = new Builder('boscage', 'מבוך הג׳ונגל');
+    L.size(3300, 1100).start(160, 500);
+    const G0 = 540;
+    L.shard = true;
+    L.rescue = ['thorn'];
+
+    L.ground(-60, G0, 3500);
+    L.sign(240, G0, 'מצאו את ת׳ורן!');
+
+    L.jumpThrough(420, G0 - 120, 170);
+    L.jumpThrough(680, G0 - 240, 170);
+    L.plat(430, G0 - 360, 200, 30);
+    L.ringLine(460, G0 - 170, 3);
+    L.ringLine(720, G0 - 290, 3);
+    L.gem(500, G0 - 410);
+
+    L.spring(1080, G0, 1240);
+    L.plat(1000, G0 - 300, 260, 30);
+    L.ringArc(1130, G0 - 350, 5, 50);
+    L.jumpThrough(1340, G0 - 170, 170);
+    L.jumpThrough(1600, G0 - 290, 170);
+
+    L.mover({ x: 1880, y: G0 - 130, w: 140, h: 26, ax: 0, ay: 120, period: 3 });
+    L.plat(2160, G0 - 260, 220, 30);
+    L.plat(2480, G0 - 390, 240, 30);
+    L.ringLine(2200, G0 - 310, 3);
+    L.capsule(2580, G0 - 390, 'thorn');
+    L.gem(2960, G0 - 130);
+    L.ringLine(760, G0 - 60, 5);
+    L.ringLine(1560, G0 - 60, 5);
+    L.ringLine(2400, G0 - 60, 5);
+    return L;
+  }
+
+  /* זירת מועצת הכאוס */
+  function councilArena() {
+    const L = new Builder('newyoke', 'מועצת הכאוס');
+    L.size(1500, 700).start(740, 470);
+    const G0 = 520;
+    L.ground(0, G0, 1500);
+    L.plat(180, G0 - 140, 170, 26);
+    L.plat(1150, G0 - 140, 170, 26);
+    L.plat(650, G0 - 250, 200, 26);
+    return L;
+  }
+
   G.LEVELS = {
-    zone1, zone2, race1, race2, forestZone, iceZone, lavaZone, bossArena
+    zone1, zone2, race1, race2, forestZone, iceZone, lavaZone, bossArena,
+    newYoke, noPlace, boscageZone, councilArena
   };
 
   /* ============================================================

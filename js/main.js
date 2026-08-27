@@ -21,8 +21,29 @@
     { kind: 'cutscene', id: 'beforeBoss' },                         /* 12 */
     { kind: 'boss' },                                               /* 13 */
     { kind: 'cutscene', id: 'ending' },                             /* 14 */
-    { kind: 'ending' }                                              /* 15 */
+    { kind: 'ending' },                                             /* 15 */
+
+    /* ===== הרפתקה 2 — רסיסי הפריזמה ===== */
+    { kind: 'cutscene', id: 'prismIntro' },                          /* 16 */
+    { kind: 'cutscene', id: 'theVoid' },                             /* 17 */
+    { kind: 'platform', level: 'newYoke', title: 'שבר־מרחב 1' },     /* 18 */
+    { kind: 'cutscene', id: 'meetNine' },                            /* 19 */
+    { kind: 'race', level: 'noPlace' },                              /* 20 */
+    { kind: 'cutscene', id: 'meetDread' },                           /* 21 */
+    { kind: 'rescue', level: 'boscageZone' },                        /* 22 */
+    { kind: 'cutscene', id: 'meetThorn' },                           /* 23 */
+    { kind: 'cutscene', id: 'councilAssemble' },                     /* 24 */
+    { kind: 'boss', variant: 'council' },                            /* 25 */
+    { kind: 'cutscene', id: 'restore' },                             /* 26 */
+    { kind: 'ending', final: true }                                  /* 27 */
   ];
+
+  /* פרסים שנפתחים בסיום שלב */
+  G.STEP_REWARDS = {
+    18: { char: 'nine', shard: true },
+    20: { char: 'dread', shard: true },
+    22: { char: 'thorn', shard: true }
+  };
 
   const SCENE_OF = {
     cutscene: 'cutscene', run: 'run', platform: 'platform',
@@ -38,6 +59,11 @@
 
   G.nextStep = function (i) {
     G.Save.complete(i);
+    const r = G.STEP_REWARDS[i];
+    if (r) {
+      if (r.char) G.Save.unlockChar(r.char);
+      if (r.shard) G.Save.addShard();
+    }
     G.startStep(i + 1);
   };
 

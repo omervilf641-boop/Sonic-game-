@@ -13,7 +13,10 @@
     cream: { name: 'קרים', color: '#fff5dd' },
     silver: { name: 'סילבר', color: '#dfe6ef' },
     shadow: { name: 'שאדו', color: '#b0b0c8' },
-    eggman: { name: 'ד"ר אגמן', color: '#ff8a6a' }
+    eggman: { name: 'ד"ר אגמן', color: '#ff8a6a' },
+    nine: { name: 'ניין', color: '#8fa4c8' },
+    dread: { name: 'קפטן דרד', color: '#f06a5e' },
+    thorn: { name: 'ת׳ורן רוז', color: '#a8e05a' }
   };
 
   G.Engine_addCutscene = function () {
@@ -94,7 +97,7 @@
             this.spoken = this.li;
             const sp = SPEAKER[line.who];
             const said = (sp ? sp.name + ': ' : '') + line.text.join(' ');
-            G.Speech.say(said, { pitch: line.who === 'eggman' ? 0.72 : line.who === 'cream' ? 1.35 : 1.06 });
+            G.Speech.say(said, G.Speech.voiceFor(line.who));
           }
         }
 
@@ -150,6 +153,29 @@
         (b.portals || []).forEach((p, i) => {
           G.Art.portal(ctx, p.x, p.y, t + i, p);
         });
+
+        /* פריזמת הפרדוקס */
+        if (b.prism) {
+          let broken = 0;
+          if (b.prism.breakAt != null) broken = U.clamp((this.beatT - b.prism.breakAt) * 1.6, 0, 1);
+          else if (b.prism.healFrom != null) broken = U.clamp(b.prism.healFrom - this.beatT * 0.35, 0, 1);
+          G.Art.prism(ctx, b.prism.x, b.prism.y, t, { scale: b.prism.scale, broken });
+        }
+
+        /* רסיסים מרחפים */
+        (b.shards || []).forEach((sh, i) => {
+          G.Art.shard(ctx, sh.x, sh.y + Math.sin(t * 1.4 + i) * 6, t + i * 0.7, 1);
+        });
+
+        /* מועצת הכאוס */
+        if (b.council) {
+          const which = ['boss', 'tall', 'small'];
+          which.forEach((w, i) => {
+            G.Art.councilPod(ctx, w, 620 + i * 130, 175 + Math.sin(t * 1.6 + i * 2) * 12, {
+              t: t + i, facing: -1, angry: true, scale: 0.9
+            });
+          });
+        }
 
         /* דמויות */
         this.actors.forEach(a => {

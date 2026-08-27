@@ -419,7 +419,45 @@
     ctx.closePath(); ctx.fill();
   }
 
+  /* זנבות מכניים של ניין — ארבעה, ממתכת, עם קצה זוהר */
+  function mechTails(ctx, c, t, speed, spin) {
+    const n = 4;
+    const sw = Math.sin(t * (spin ? 26 : 4));
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1);
+      const a = -1.02 + f * 1.30 + (spin ? Math.sin(t * 22 + i) * 0.30 : sw * 0.10 * (i % 2 ? 1 : -1));
+      ctx.save();
+      ctx.translate(-8, BODY_Y - 2);
+      ctx.rotate(a);
+      /* חוליות */
+      for (let k = 0; k < 4; k++) {
+        const x = -8 - k * 8.4;
+        const w = 7.4 - k * 1.0;
+        ctx.beginPath();
+        U.roundRect(ctx, x - 4.6, -w, 9.2, w * 2, 2.6);
+        fo(ctx, k % 2 ? U.shade(c.body, 0.16) : c.body, 1.7);
+      }
+      /* קצה כתום זוהר */
+      ctx.beginPath(); ctx.ellipse(-41, 0, 5.4, 4.4, 0, 0, 6.2832);
+      fo(ctx, c.shoe, 1.6);
+      ctx.save();
+      ctx.globalAlpha = 0.45 + Math.abs(Math.sin(t * 8 + i)) * 0.35;
+      ctx.beginPath(); ctx.arc(-41, 0, 8.5, 0, 6.2832);
+      ctx.fillStyle = U.rgba('#ffb04a', 0.5); ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+    if (spin) {
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#ffb04a';
+      ctx.beginPath(); ctx.ellipse(-26, BODY_Y - 2, 30, 20, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function twinTails(ctx, c, t, speed, spin) {
+    if (c.mechTails) { mechTails(ctx, c, t, speed, spin); return; }
     if (spin) {
       /* מסוק! שני הזנבות מסתובבים מהר עם טשטוש */
       const rot = t * 24;
@@ -542,8 +580,8 @@
     if (o.blink) {
       for (let i = 0; i < 2; i++) {
         ctx.beginPath();
-        ctx.moveTo(ex[i] - 4.9, ey); ctx.quadraticCurveTo(ex[i], ey + 3.0, ex[i] + 4.9, ey);
-        ctx.lineWidth = 2.1; ctx.strokeStyle = '#1d1a2e'; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.moveTo(ex[i] - 6.1, ey - 0.6); ctx.quadraticCurveTo(ex[i], ey - 6.4, ex[i] + 6.1, ey - 0.6);
+        ctx.lineWidth = 2.8; ctx.strokeStyle = '#1d1a2e'; ctx.lineCap = 'round'; ctx.stroke();
       }
     } else {
       ctx.beginPath();
@@ -590,6 +628,64 @@
       }
     }
     ctx.restore();
+  }
+
+  /* ============ אביזרי ראש של גרסאות השאטרספייס ============ */
+  function gear(ctx, c, t) {
+    if (c.goggles) {
+      ctx.beginPath();
+      U.roundRect(ctx, -15, HEAD_Y - 15, 30, 6.5, 3);
+      fo(ctx, '#3a3f52', 1.6);
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.ellipse(-6 + i * 12, HEAD_Y - 17.5, 6.2, 5.2, 0, 0, 6.2832);
+        fo(ctx, '#2a2e3d', 1.8);
+        ctx.beginPath();
+        ctx.ellipse(-6 + i * 12, HEAD_Y - 17.5, 4.0, 3.2, 0, 0, 6.2832);
+        fo(ctx, '#7fe8ff', 1.1, 'rgba(20,30,60,.6)');
+        ctx.save(); ctx.globalAlpha = 0.6;
+        ctx.beginPath(); ctx.ellipse(-7.6 + i * 12, HEAD_Y - 18.8, 1.6, 1.1, -0.4, 0, 6.2832);
+        fo(ctx, '#fff', 0); ctx.restore();
+      }
+    }
+    if (c.pirate) {
+      /* רטייה */
+      ctx.beginPath();
+      ctx.moveTo(-13, HEAD_Y - 12); ctx.lineTo(9, HEAD_Y - 8);
+      ctx.lineWidth = 2.4; ctx.strokeStyle = '#22202e'; ctx.stroke();
+      ctx.beginPath();
+      U.roundRect(ctx, -1.5, HEAD_Y - 11, 11, 10, 3);
+      fo(ctx, '#22202e', 1.4);
+      /* כובע פיראטים */
+      ctx.beginPath();
+      ctx.moveTo(-19, HEAD_Y - 12);
+      ctx.quadraticCurveTo(-14, HEAD_Y - 30, 2, HEAD_Y - 27);
+      ctx.quadraticCurveTo(17, HEAD_Y - 30, 20, HEAD_Y - 12);
+      ctx.quadraticCurveTo(2, HEAD_Y - 19, -19, HEAD_Y - 12);
+      ctx.closePath();
+      fo(ctx, '#2e2740', 2.1);
+      ctx.beginPath(); ctx.arc(3, HEAD_Y - 22, 3.2, 0, 6.2832);
+      fo(ctx, '#f0f2f8', 0);
+      ctx.fillStyle = '#f0f2f8';
+      ctx.fillRect(-0.6, HEAD_Y - 20.5, 7.2, 1.6);
+      ctx.fillRect(2.2, HEAD_Y - 23.4, 1.6, 7.2);
+    }
+    if (c.leafCrown) {
+      for (let i = 0; i < 5; i++) {
+        const f = i / 4;
+        const a = -2.55 + f * 1.5;
+        ctx.save();
+        ctx.translate(Math.cos(a) * 13, HEAD_Y - 4 + Math.sin(a) * 13);
+        ctx.rotate(a + 1.57 + Math.sin(t * 2 + i) * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-6, -7, 0, -15);
+        ctx.quadraticCurveTo(6, -7, 0, 0);
+        ctx.closePath();
+        fo(ctx, i % 2 ? '#5ea83c' : '#7fc94e', 1.5, 'rgba(20,50,15,.6)');
+        ctx.restore();
+      }
+    }
   }
 
   /* ============ רגל ============ */
@@ -817,6 +913,13 @@
     ctx.translate(0, bob * 0.5);
     if (anim === 'skid') ctx.rotate(-0.12);
     if (anim === 'hurt') ctx.rotate(0.1);
+    /* יד מורמת לעידוד — לפני הראש, כדי שלא תסתיר את הפנים */
+    if (o.armUp) {
+      const gyU = HEAD_Y - 25 - Math.abs(Math.sin(t * 4)) * 6;
+      arm(ctx, c, 7, BODY_Y - 5, 14, gyU);
+      glove(ctx, 14, gyU, 6.4, 0.6, c, c.mitts);
+    }
+
     head(ctx, c, {
       blink: o.blink != null ? o.blink : (Math.sin(t * 1.1 + id.length * 2) > 0.972),
       smile: o.smile || (anim === 'run' ? 'big' : anim === 'hurt' ? 'sad' : 'normal'),
@@ -824,6 +927,7 @@
       look: o.look
     });
     hairFront(ctx, c, t);
+    gear(ctx, c, t);
     ctx.restore();
 
     /* ----- יד קדמית ----- */
@@ -834,24 +938,33 @@
     if (o.fly === 'glide') armF = -0.35;
     if (o.fly === 'float') armF = -0.75;
     if (o.armUp) {
-      {
-        const gy = HEAD_Y - 6 - Math.abs(Math.sin(t * 4)) * 5;
-        arm(ctx, c, 7, BODY_Y - 5, 9, gy);
-        glove(ctx, 9, gy, 6.4, 0.6, c, c.mitts);
-      }
-    } else if (o.hammer && id === 'amy') {
+      /* היד המורמת כבר צוירה מאחורי הראש */
+    } else if (o.hammer && (id === 'amy' || id === 'thorn')) {
       ctx.save();
       ctx.translate(13, BODY_Y + 1); ctx.rotate(-0.75 + Math.sin(t * 2.6) * 0.1);
       ctx.beginPath(); U.roundRect(ctx, -1.9, 0, 4, 28, 2);
-      fo(ctx, '#d8a86a', 1.2);
+      fo(ctx, id === 'thorn' ? '#6b4f2a' : '#d8a86a', 1.2);
+      const headCol = id === 'thorn' ? '#4f7d33' : '#e0334f';
+      const capCol = id === 'thorn' ? '#a8e05a' : '#ffd447';
       ctx.beginPath(); U.roundRect(ctx, -11, -16, 22, 17, 5);
-      fo(ctx, '#e0334f', 1.9);
+      fo(ctx, headCol, 1.9);
       ctx.beginPath(); U.roundRect(ctx, -14.5, -15, 5.2, 15, 2.6);
-      fo(ctx, '#ffd447', 1.4);
+      fo(ctx, capCol, 1.4);
       ctx.beginPath(); U.roundRect(ctx, 9.3, -15, 5.2, 15, 2.6);
-      fo(ctx, '#ffd447', 1.4);
+      fo(ctx, capCol, 1.4);
       ctx.fillStyle = 'rgba(255,255,255,.6)';
       ctx.fillRect(-11, -11, 22, 3.4);
+      if (id === 'thorn') {
+        /* עלים על הפטיש */
+        for (let k = -1; k <= 1; k += 2) {
+          ctx.beginPath();
+          ctx.moveTo(k * 9, -2);
+          ctx.quadraticCurveTo(k * 18, -8, k * 15, 3);
+          ctx.quadraticCurveTo(k * 10, 5, k * 9, -2);
+          ctx.closePath();
+          fo(ctx, '#7fc94e', 1.2, 'rgba(20,50,15,.55)');
+        }
+      }
       ctx.restore();
       arm(ctx, c, 7, BODY_Y - 5, 11, BODY_Y + 2);
       glove(ctx, 11, BODY_Y + 2, 6.4, 0, c);

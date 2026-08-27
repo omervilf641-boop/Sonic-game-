@@ -7,7 +7,25 @@
 
   const KEY = 'sonic_read_aloud';
 
+  /* גובה קול ומהירות לכל דמות — כדי שילד יזהה מי מדבר גם בלי לקרוא */
+  const VOICE = {
+    eggman:   { pitch: 0.72, rate: 0.90 },
+    shadow:   { pitch: 0.80, rate: 0.90 },
+    dread:    { pitch: 0.82, rate: 0.88 },
+    knuckles: { pitch: 0.86, rate: 0.94 },
+    sonic:    { pitch: 1.06, rate: 0.98 },
+    silver:   { pitch: 1.10, rate: 0.94 },
+    nine:     { pitch: 1.16, rate: 1.00 },
+    thorn:    { pitch: 1.22, rate: 0.96 },
+    tails:    { pitch: 1.28, rate: 1.02 },
+    amy:      { pitch: 1.30, rate: 1.00 },
+    cream:    { pitch: 1.40, rate: 1.00 }
+  };
+
   const S = G.Speech = {
+    /* קול הדמות לפי המזהה שלה */
+    voiceFor(who) { return VOICE[who] || { pitch: 1.06, rate: 0.96 }; },
+
     supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
     enabled: true,
     voice: null,
