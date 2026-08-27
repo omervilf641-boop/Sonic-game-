@@ -35,6 +35,7 @@
       this.particles = new G.Particles();
       G.Input.init();
       G.Save.load();
+      G.Speech.init();
       this.resize();
       addEventListener('resize', () => this.resize());
       addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
@@ -89,6 +90,7 @@
       const sc = this.scenes[n.name];
       if (!sc) { console.warn('אין סצנה בשם', n.name); return; }
       if (this.scene && this.scene.exit) this.scene.exit();
+      G.Speech.cancel();
       this.particles.clear();
       this.shakeAmt = 0; this.hitStop = 0; this.paused = false;
       this.scene = sc;
@@ -126,6 +128,9 @@
         label: G.Audio.muted ? 'הפעל צלילים 🔇' : 'כבה צלילים 🔊',
         act: () => { G.Audio.toggleMute(); G.Audio.sfx('select'); }
       });
+      if (G.Speech.supported) {
+        items.push({ label: G.Speech.label(), act: () => { G.Speech.toggle(); G.Audio.sfx('select'); } });
+      }
       items.push({ label: 'חזרה למפת הפרקים', act: () => { this.setPaused(false); this.go('chapters'); } });
       return items;
     },
@@ -160,10 +165,15 @@
         const m = G.Audio.toggleMute();
         this.toast = { text: m ? 'הצלילים כבויים' : 'הצלילים דולקים', t: 1.4 };
       }
+      if (G.Input.pressed('read') && G.Speech.supported) {
+        const r = G.Speech.toggle();
+        this.toast = { text: r ? 'הקראה דלוקה' : 'הקראה כבויה', t: 1.4 };
+      }
 
       let simDt = dt;
       if (this.hitStop > 0) { this.hitStop -= dt; simDt = 0; }
       if (this.paused) simDt = 0;
+      if (this.paused) G.Speech.cancel();
 
       /* --- עדכון --- */
       if (this.scene && this.scene.update) this.scene.update(simDt, this);

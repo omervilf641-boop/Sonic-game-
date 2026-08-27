@@ -39,6 +39,7 @@
         this.newFriend = { who, t: 4.2 };
         const lines = G.RESCUE_LINES[who] || ['תודה, סוניק!'];
         this.speech = { who, text: lines[0], t: 3.4 };
+        G.Speech.say(G.CHARS[who].name + ': ' + lines[0], { pitch: who === 'cream' ? 1.35 : 1.08 });
         if (this.freed >= this.need) {
           this.finishSoon = 2.6;
           this.gotStar = this.play.ringsCollected >= this.play.ringTarget;

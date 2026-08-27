@@ -38,6 +38,7 @@
         this.beatT = 0;
         this.li = 0;
         this.typed = 0;
+        this.spoken = -1;
         this.actors = (b.actors || []).map(a => Object.assign({}, a, { _x: a.x, _y: a.y, alpha: 1 }));
         this.egg = b.eggmobile ? Object.assign({}, b.eggmobile, { _x: b.eggmobile.x, _y: b.eggmobile.y }) : null;
         this.firedSfx = {};
@@ -88,6 +89,21 @@
         if (line) {
           const total = line.text.join('\n').length;
           this.typed = Math.min(total, this.typed + dt * 58);
+          /* הקראה — פעם אחת לכל שורה */
+          if (this.spoken !== this.li) {
+            this.spoken = this.li;
+            const sp = SPEAKER[line.who];
+            const said = (sp ? sp.name + ': ' : '') + line.text.join(' ');
+            G.Speech.say(said, { pitch: line.who === 'eggman' ? 0.72 : line.who === 'cream' ? 1.35 : 1.06 });
+          }
+        }
+
+        /* כפתור הקראה */
+        if (G.Input.tap && this.readBtn && U.pointInRect(G.Input.tap.x, G.Input.tap.y, this.readBtn)) {
+          G.Speech.toggle();
+          G.Audio.sfx('select');
+          this.spoken = -1;
+          return;
         }
 
         /* התקדמות */
@@ -96,6 +112,7 @@
           if (line && this.typed < total) {
             this.typed = total;
           } else {
+            G.Speech.cancel();
             this.li++;
             this.typed = 0;
             G.Audio.sfx('blip');
@@ -106,12 +123,13 @@
             }
           }
         }
-        if (G.Input.pressed('pause')) this.finish();
+        if (G.Input.pressed('pause')) { G.Speech.cancel(); this.finish(); }
       },
 
       finish() {
         if (this.done) return;
         this.done = true;
+        G.Speech.cancel();
         G.Save.complete(this.stepIndex);
         G.nextStep(this.stepIndex);
       },
@@ -176,6 +194,12 @@
           });
         }
 
+        if (G.Speech.supported) {
+          this.readBtn = G.Speech.drawButton(ctx, 44, 40, 22);
+          const note = G.Speech.note();
+          U.text(ctx, note || 'הקראה', note ? 96 : 44, 76,
+            { size: 13, color: note ? '#ffb28a' : 'rgba(255,255,255,.75)' });
+        }
         U.text(ctx, 'רווח = הבא · Esc = דלג', G.W - 24, 26,
           { size: 14, align: 'right', color: 'rgba(255,255,255,.6)' });
       }

@@ -739,7 +739,7 @@
         U.text(ctx, 'משחקים עם:', G.W - 30, y + 30, { size: 17, align: 'right', color: '#bcd0ff' });
         G.Art.char(ctx, cur, G.W - 150, y + 62, { t: this.t, scale: 0.62, facing: -1, anim: 'idle', shadow: false });
         U.text(ctx, G.CHARS[cur].name, G.W - 150, y + 76, { size: 15, color: '#ffd447' });
-        const nUnlocked = 1 + G.Save.data.rescued.length;
+        const nUnlocked = G.Save.unlockedCount();
         G.UI.pill(ctx, G.W - 300, y + 46,
           nUnlocked > 1 ? 'החלפת דמות (' + nUnlocked + ')' : 'הצילו חברים כדי לשחק בהם',
           'rgba(10,14,36,.8)', nUnlocked > 1 ? '#8effc0' : '#8a95bd', 16);

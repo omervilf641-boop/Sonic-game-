@@ -71,6 +71,7 @@
         this.resultT = 0;
         this.taunt = null;
         this.tauntIdx = 0;
+        this.gotTails = false;
         this.eggX = 1500;
         this.eggScreenX = 880;
         this.eggWorldX = 1500;
@@ -131,6 +132,9 @@
             G.Audio.music('victory');
             G.Save.addRings(this.play.ringsCollected);
             if (this.dist > G.Save.data.bestRun) { G.Save.data.bestRun = Math.floor(this.dist); G.Save.save(); }
+            /* מתנה: טיילס נפתח כדמות כבר עכשיו, כדי שהילד יבין שיש מה לאסוף */
+            this.gotTails = G.Save.unlockChar('tails');
+            if (this.gotTails) G.Speech.say('כל הכבוד! טיילס הצטרף אליך. עכשיו אפשר לשחק גם בו.');
           }
         } else {
           this.catchT += dt;
@@ -286,7 +290,6 @@
           G.UI.banner(ctx, 'תפסת אותו!', 'אגמן נמלט לשער...', Math.min(1, this.catchT * 3));
           ctx.restore();
         }
-
         if (this.finished && this.catchT >= 1.2) {
           const k = U.clamp((this.catchT - 1.2) * 1.6, 0, 1);
           ctx.save(); ctx.globalAlpha = k * 0.62;
@@ -301,7 +304,23 @@
               ['טבעות', String(this.play.ringsCollected)],
               ['שיא אישי', Math.floor(G.Save.data.bestRun) + ' מ׳']
             ],
+            hint2: G.Save.unlocked('tails') ? 'טיילס הצטרף! אפשר לשחק בו (C במפת הפרקים)' : '',
             hint: 'לחצו רווח כדי להמשיך'
+          });
+          ctx.restore();
+        }
+
+        if (this.finished && this.gotTails && this.catchT > 1.4) {
+          const a = U.clamp((this.catchT - 1.4) * 2, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = a;
+          const pop = U.easeOutBack(U.clamp((this.catchT - 1.4) * 1.4, 0, 1));
+          ctx.translate(G.W / 2, 74);
+          ctx.scale(pop, pop);
+          ctx.translate(-G.W / 2, -74);
+          G.UI.pill(ctx, G.W / 2 + 24, 62, 'טיילס הצטרף אליך!', 'rgba(20,80,50,.94)', '#8effc0', 21);
+          G.Art.char(ctx, 'tails', G.W / 2 - 128, 96, {
+            t: this.t, scale: 0.86, facing: 1, anim: 'idle', armUp: true, smile: 'big', shadow: false
           });
           ctx.restore();
         }

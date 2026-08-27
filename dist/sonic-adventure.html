@@ -341,7 +341,7 @@ window.G = window.G || {};
     ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down',
     Space: 'jump', KeyZ: 'jump', KeyX: 'jump', Enter: 'confirm', NumpadEnter: 'confirm',
-    Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyC: 'charsel'
+    Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyC: 'charsel', KeyR: 'read'
   };
 
   const Input = G.Input = {
@@ -352,7 +352,7 @@ window.G = window.G || {};
     _queued: {},
 
     init(stageEl) {
-      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute', 'charsel'];
+      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute', 'charsel', 'read'];
       keys.forEach(k => { this.state[k] = false; this.prev[k] = false; this._queued[k] = false; });
 
       addEventListener('keydown', (e) => {
@@ -1050,6 +1050,7 @@ window.G = window.G || {};
     medals: {},             /* מסלול -> 'bronze'|'silver'|'gold' */
     rescued: [],            /* שמות חברים ששוחררו */
     character: 'sonic',     /* הדמות שנבחרה */
+    unlockedChars: [],      /* דמויות שנפתחו מחוץ להצלה (מתנות) */
     stars: {},              /* שלב -> הושג יעד הטבעות */
     totalRings: 0,
     finished: false
@@ -1069,9 +1070,8 @@ window.G = window.G || {};
       this.data.medals = Object.assign({}, this.data.medals);
       this.data.rescued = Array.isArray(this.data.rescued) ? this.data.rescued.slice() : [];
       this.data.stars = Object.assign({}, this.data.stars);
-      if (this.data.character !== 'sonic' && !this.data.rescued.includes(this.data.character)) {
-        this.data.character = 'sonic';
-      }
+      this.data.unlockedChars = Array.isArray(this.data.unlockedChars) ? this.data.unlockedChars.slice() : [];
+      if (!this.unlocked(this.data.character)) this.data.character = 'sonic';
       return this.data;
     },
 
@@ -1116,7 +1116,25 @@ window.G = window.G || {};
 
     isRescued(name) { return this.data.rescued.includes(name); },
 
-    unlocked(name) { return name === 'sonic' || this.data.rescued.includes(name); },
+    unlocked(name) {
+      return name === 'sonic' ||
+        this.data.rescued.indexOf(name) !== -1 ||
+        this.data.unlockedChars.indexOf(name) !== -1;
+    },
+
+    /* פותח דמות כמתנה (לא דרך הצלה) */
+    unlockChar(name) {
+      if (this.unlocked(name)) return false;
+      this.data.unlockedChars.push(name);
+      this.save();
+      return true;
+    },
+
+    unlockedCount() {
+      let n = 1;
+      for (const f of G.FRIENDS) if (this.unlocked(f)) n++;
+      return n;
+    },
 
     setCharacter(name) {
       if (!this.unlocked(name)) return false;
@@ -1136,6 +1154,149 @@ window.G = window.G || {};
       return false;
     },
     hasStar(step) { return !!this.data.stars['step' + step]; }
+  };
+})(window.G);
+
+
+/* ===== js/core/speech.js ===== */
+/* ============================================================
+   הקראה בקול — כדי שגם ילד שעדיין לא קורא יבין את הסיפור
+   משתמש ב-Web Speech של הדפדפן. אין קבצים, אין שרת.
+   ============================================================ */
+(function (G) {
+  'use strict';
+
+  const KEY = 'sonic_read_aloud';
+
+  const S = G.Speech = {
+    supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
+    enabled: true,
+    voice: null,
+    hasHebrew: false,
+    ready: false,
+    _last: null,
+
+    init() {
+      try {
+        const v = localStorage.getItem(KEY);
+        if (v !== null) this.enabled = v === '1';
+      } catch (e) {}
+      if (!this.supported) { this.enabled = false; return; }
+      this._pick();
+      /* רשימת הקולות נטענת אסינכרונית ברוב הדפדפנים */
+      try {
+        window.speechSynthesis.addEventListener('voiceschanged', () => this._pick());
+      } catch (e) {
+        window.speechSynthesis.onvoiceschanged = () => this._pick();
+      }
+      /* דפדפנים מסוימים מאחרים — ננסה שוב אחרי רגע */
+      setTimeout(() => this._pick(), 700);
+      setTimeout(() => this._pick(), 2200);
+      addEventListener('pagehide', () => this.cancel());
+    },
+
+    _pick() {
+      if (!this.supported) return;
+      let list = [];
+      try { list = window.speechSynthesis.getVoices() || []; } catch (e) { return; }
+      if (!list.length) return;
+      this.ready = true;
+      const he = list.filter(v => /^he/i.test(v.lang || '') || /iw/i.test(v.lang || ''));
+      if (he.length) {
+        /* מעדיפים קול מקומי — מהיר יותר ועובד גם בלי רשת */
+        this.voice = he.find(v => v.localService) || he[0];
+        this.hasHebrew = true;
+      } else {
+        this.voice = null;
+        this.hasHebrew = false;
+      }
+    },
+
+    canSpeak() { return this.supported && this.enabled; },
+
+    /* מקריא טקסט. מבטל אוטומטית את מה שנאמר קודם. */
+    say(text, opt) {
+      if (!this.canSpeak() || !text) return;
+      const clean = String(text).replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      opt = opt || {};
+      this.cancel();
+      try {
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'he-IL';
+        if (this.voice) u.voice = this.voice;
+        u.rate = opt.rate == null ? 0.94 : opt.rate;
+        u.pitch = opt.pitch == null ? 1.05 : opt.pitch;
+        u.volume = G.Audio && G.Audio.muted ? 0 : 1;
+        this._last = u;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* אם משהו נכשל — פשוט ממשיכים בשקט */ }
+    },
+
+    cancel() {
+      if (!this.supported) return;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      this._last = null;
+    },
+
+    toggle() {
+      if (!this.supported) return false;
+      this.enabled = !this.enabled;
+      if (!this.enabled) this.cancel();
+      try { localStorage.setItem(KEY, this.enabled ? '1' : '0'); } catch (e) {}
+      return this.enabled;
+    },
+
+    /* תווית לתפריטים */
+    label() {
+      if (!this.supported) return 'הקראה: לא נתמכת';
+      if (this.enabled && this.ready && !this.hasHebrew) return 'הקראה: אין קול עברי';
+      return this.enabled ? 'הקראה: דלוקה 🔊' : 'הקראה: כבויה 🔇';
+    },
+
+    /* הערה קטנה למקרה שאין קול עברי במכשיר */
+    note() {
+      if (!this.supported || !this.enabled) return '';
+      if (this.ready && !this.hasHebrew) return 'אין קול עברי במכשיר';
+      return '';
+    },
+
+    /* כפתור רמקול לציור על הקנבס. מחזיר את אזור הלחיצה. */
+    drawButton(ctx, x, y, r) {
+      const U = G.U;
+      const on = this.canSpeak();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
+      ctx.fillStyle = on ? 'rgba(30,120,90,.72)' : 'rgba(14,18,44,.72)';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = on ? '#8effc0' : 'rgba(255,255,255,.35)';
+      ctx.stroke();
+      /* רמקול */
+      ctx.fillStyle = on ? '#eafff4' : '#9aa4c4';
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.34, y - r * 0.20);
+      ctx.lineTo(x - r * 0.10, y - r * 0.20);
+      ctx.lineTo(x + r * 0.16, y - r * 0.46);
+      ctx.lineTo(x + r * 0.16, y + r * 0.46);
+      ctx.lineTo(x - r * 0.10, y + r * 0.20);
+      ctx.lineTo(x - r * 0.34, y + r * 0.20);
+      ctx.closePath(); ctx.fill();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = on ? '#eafff4' : '#9aa4c4';
+      if (on) {
+        ctx.beginPath(); ctx.arc(x + r * 0.22, y, r * 0.30, -0.9, 0.9); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x + r * 0.22, y, r * 0.52, -0.9, 0.9); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x + r * 0.30, y - r * 0.26); ctx.lineTo(x + r * 0.62, y + r * 0.26);
+        ctx.moveTo(x + r * 0.62, y - r * 0.26); ctx.lineTo(x + r * 0.30, y + r * 0.26);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return { x: x - r - 6, y: y - r - 6, w: (r + 6) * 2, h: (r + 6) * 2 };
+    }
   };
 })(window.G);
 
@@ -1178,6 +1339,7 @@ window.G = window.G || {};
       this.particles = new G.Particles();
       G.Input.init();
       G.Save.load();
+      G.Speech.init();
       this.resize();
       addEventListener('resize', () => this.resize());
       addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
@@ -1232,6 +1394,7 @@ window.G = window.G || {};
       const sc = this.scenes[n.name];
       if (!sc) { console.warn('אין סצנה בשם', n.name); return; }
       if (this.scene && this.scene.exit) this.scene.exit();
+      G.Speech.cancel();
       this.particles.clear();
       this.shakeAmt = 0; this.hitStop = 0; this.paused = false;
       this.scene = sc;
@@ -1269,6 +1432,9 @@ window.G = window.G || {};
         label: G.Audio.muted ? 'הפעל צלילים 🔇' : 'כבה צלילים 🔊',
         act: () => { G.Audio.toggleMute(); G.Audio.sfx('select'); }
       });
+      if (G.Speech.supported) {
+        items.push({ label: G.Speech.label(), act: () => { G.Speech.toggle(); G.Audio.sfx('select'); } });
+      }
       items.push({ label: 'חזרה למפת הפרקים', act: () => { this.setPaused(false); this.go('chapters'); } });
       return items;
     },
@@ -1303,10 +1469,15 @@ window.G = window.G || {};
         const m = G.Audio.toggleMute();
         this.toast = { text: m ? 'הצלילים כבויים' : 'הצלילים דולקים', t: 1.4 };
       }
+      if (G.Input.pressed('read') && G.Speech.supported) {
+        const r = G.Speech.toggle();
+        this.toast = { text: r ? 'הקראה דלוקה' : 'הקראה כבויה', t: 1.4 };
+      }
 
       let simDt = dt;
       if (this.hitStop > 0) { this.hitStop -= dt; simDt = 0; }
       if (this.paused) simDt = 0;
+      if (this.paused) G.Speech.cancel();
 
       /* --- עדכון --- */
       if (this.scene && this.scene.update) this.scene.update(simDt, this);
@@ -5340,9 +5511,9 @@ window.G = window.G || {};
         if (prog > 0) this.items.push({ label: 'המשך משחק', act: () => G.startStep(Math.min(prog, G.STEPS.length - 1)) });
         this.items.push({ label: prog > 0 ? 'משחק חדש' : 'התחל משחק', act: () => this.newGame() });
         if (prog > 1) this.items.push({ label: 'בחירת שלב', act: () => G.Engine.go('chapters') });
-        if (G.Save.data.rescued.length) {
+        if (G.Save.unlockedCount() > 1) {
           this.items.push({
-            label: 'בחירת דמות (' + (1 + G.Save.data.rescued.length) + ')',
+            label: 'בחירת דמות (' + G.Save.unlockedCount() + ')',
             act: () => G.Engine.go('charselect', { from: 'title' })
           });
         }
@@ -5351,6 +5522,16 @@ window.G = window.G || {};
           label: G.Audio.muted ? 'צלילים: כבוי' : 'צלילים: דלוק',
           act: () => { G.Audio.toggleMute(); this.buildMenu(); }
         });
+        if (G.Speech.supported) {
+          this.items.push({
+            label: G.Speech.label(),
+            act: () => {
+              const on = G.Speech.toggle();
+              if (on) G.Speech.say('הקראה דלוקה. עכשיו אני אקרא לך את הסיפור.');
+              this.buildMenu();
+            }
+          });
+        }
       },
       newGame() {
         if (G.Save.data.progress > 0 && !this.confirmNew) {
@@ -5524,6 +5705,7 @@ window.G = window.G || {};
         this.beatT = 0;
         this.li = 0;
         this.typed = 0;
+        this.spoken = -1;
         this.actors = (b.actors || []).map(a => Object.assign({}, a, { _x: a.x, _y: a.y, alpha: 1 }));
         this.egg = b.eggmobile ? Object.assign({}, b.eggmobile, { _x: b.eggmobile.x, _y: b.eggmobile.y }) : null;
         this.firedSfx = {};
@@ -5574,6 +5756,21 @@ window.G = window.G || {};
         if (line) {
           const total = line.text.join('\n').length;
           this.typed = Math.min(total, this.typed + dt * 58);
+          /* הקראה — פעם אחת לכל שורה */
+          if (this.spoken !== this.li) {
+            this.spoken = this.li;
+            const sp = SPEAKER[line.who];
+            const said = (sp ? sp.name + ': ' : '') + line.text.join(' ');
+            G.Speech.say(said, { pitch: line.who === 'eggman' ? 0.72 : line.who === 'cream' ? 1.35 : 1.06 });
+          }
+        }
+
+        /* כפתור הקראה */
+        if (G.Input.tap && this.readBtn && U.pointInRect(G.Input.tap.x, G.Input.tap.y, this.readBtn)) {
+          G.Speech.toggle();
+          G.Audio.sfx('select');
+          this.spoken = -1;
+          return;
         }
 
         /* התקדמות */
@@ -5582,6 +5779,7 @@ window.G = window.G || {};
           if (line && this.typed < total) {
             this.typed = total;
           } else {
+            G.Speech.cancel();
             this.li++;
             this.typed = 0;
             G.Audio.sfx('blip');
@@ -5592,12 +5790,13 @@ window.G = window.G || {};
             }
           }
         }
-        if (G.Input.pressed('pause')) this.finish();
+        if (G.Input.pressed('pause')) { G.Speech.cancel(); this.finish(); }
       },
 
       finish() {
         if (this.done) return;
         this.done = true;
+        G.Speech.cancel();
         G.Save.complete(this.stepIndex);
         G.nextStep(this.stepIndex);
       },
@@ -5662,6 +5861,12 @@ window.G = window.G || {};
           });
         }
 
+        if (G.Speech.supported) {
+          this.readBtn = G.Speech.drawButton(ctx, 44, 40, 22);
+          const note = G.Speech.note();
+          U.text(ctx, note || 'הקראה', note ? 96 : 44, 76,
+            { size: 13, color: note ? '#ffb28a' : 'rgba(255,255,255,.75)' });
+        }
         U.text(ctx, 'רווח = הבא · Esc = דלג', G.W - 24, 26,
           { size: 14, align: 'right', color: 'rgba(255,255,255,.6)' });
       }
@@ -6412,7 +6617,7 @@ window.G = window.G || {};
         U.text(ctx, 'משחקים עם:', G.W - 30, y + 30, { size: 17, align: 'right', color: '#bcd0ff' });
         G.Art.char(ctx, cur, G.W - 150, y + 62, { t: this.t, scale: 0.62, facing: -1, anim: 'idle', shadow: false });
         U.text(ctx, G.CHARS[cur].name, G.W - 150, y + 76, { size: 15, color: '#ffd447' });
-        const nUnlocked = 1 + G.Save.data.rescued.length;
+        const nUnlocked = G.Save.unlockedCount();
         G.UI.pill(ctx, G.W - 300, y + 46,
           nUnlocked > 1 ? 'החלפת דמות (' + nUnlocked + ')' : 'הצילו חברים כדי לשחק בהם',
           'rgba(10,14,36,.8)', nUnlocked > 1 ? '#8effc0' : '#8a95bd', 16);
@@ -6673,6 +6878,7 @@ window.G = window.G || {};
         this.resultT = 0;
         this.taunt = null;
         this.tauntIdx = 0;
+        this.gotTails = false;
         this.eggX = 1500;
         this.eggScreenX = 880;
         this.eggWorldX = 1500;
@@ -6733,6 +6939,9 @@ window.G = window.G || {};
             G.Audio.music('victory');
             G.Save.addRings(this.play.ringsCollected);
             if (this.dist > G.Save.data.bestRun) { G.Save.data.bestRun = Math.floor(this.dist); G.Save.save(); }
+            /* מתנה: טיילס נפתח כדמות כבר עכשיו, כדי שהילד יבין שיש מה לאסוף */
+            this.gotTails = G.Save.unlockChar('tails');
+            if (this.gotTails) G.Speech.say('כל הכבוד! טיילס הצטרף אליך. עכשיו אפשר לשחק גם בו.');
           }
         } else {
           this.catchT += dt;
@@ -6888,7 +7097,6 @@ window.G = window.G || {};
           G.UI.banner(ctx, 'תפסת אותו!', 'אגמן נמלט לשער...', Math.min(1, this.catchT * 3));
           ctx.restore();
         }
-
         if (this.finished && this.catchT >= 1.2) {
           const k = U.clamp((this.catchT - 1.2) * 1.6, 0, 1);
           ctx.save(); ctx.globalAlpha = k * 0.62;
@@ -6903,7 +7111,23 @@ window.G = window.G || {};
               ['טבעות', String(this.play.ringsCollected)],
               ['שיא אישי', Math.floor(G.Save.data.bestRun) + ' מ׳']
             ],
+            hint2: G.Save.unlocked('tails') ? 'טיילס הצטרף! אפשר לשחק בו (C במפת הפרקים)' : '',
             hint: 'לחצו רווח כדי להמשיך'
+          });
+          ctx.restore();
+        }
+
+        if (this.finished && this.gotTails && this.catchT > 1.4) {
+          const a = U.clamp((this.catchT - 1.4) * 2, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = a;
+          const pop = U.easeOutBack(U.clamp((this.catchT - 1.4) * 1.4, 0, 1));
+          ctx.translate(G.W / 2, 74);
+          ctx.scale(pop, pop);
+          ctx.translate(-G.W / 2, -74);
+          G.UI.pill(ctx, G.W / 2 + 24, 62, 'טיילס הצטרף אליך!', 'rgba(20,80,50,.94)', '#8effc0', 21);
+          G.Art.char(ctx, 'tails', G.W / 2 - 128, 96, {
+            t: this.t, scale: 0.86, facing: 1, anim: 'idle', armUp: true, smile: 'big', shadow: false
           });
           ctx.restore();
         }
@@ -7277,6 +7501,7 @@ window.G = window.G || {};
         this.newFriend = { who, t: 4.2 };
         const lines = G.RESCUE_LINES[who] || ['תודה, סוניק!'];
         this.speech = { who, text: lines[0], t: 3.4 };
+        G.Speech.say(G.CHARS[who].name + ': ' + lines[0], { pitch: who === 'cream' ? 1.35 : 1.08 });
         if (this.freed >= this.need) {
           this.finishSoon = 2.6;
           this.gotStar = this.play.ringsCollected >= this.play.ringTarget;

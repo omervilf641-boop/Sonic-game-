@@ -22,9 +22,9 @@
         if (prog > 0) this.items.push({ label: 'המשך משחק', act: () => G.startStep(Math.min(prog, G.STEPS.length - 1)) });
         this.items.push({ label: prog > 0 ? 'משחק חדש' : 'התחל משחק', act: () => this.newGame() });
         if (prog > 1) this.items.push({ label: 'בחירת שלב', act: () => G.Engine.go('chapters') });
-        if (G.Save.data.rescued.length) {
+        if (G.Save.unlockedCount() > 1) {
           this.items.push({
-            label: 'בחירת דמות (' + (1 + G.Save.data.rescued.length) + ')',
+            label: 'בחירת דמות (' + G.Save.unlockedCount() + ')',
             act: () => G.Engine.go('charselect', { from: 'title' })
           });
         }
@@ -33,6 +33,16 @@
           label: G.Audio.muted ? 'צלילים: כבוי' : 'צלילים: דלוק',
           act: () => { G.Audio.toggleMute(); this.buildMenu(); }
         });
+        if (G.Speech.supported) {
+          this.items.push({
+            label: G.Speech.label(),
+            act: () => {
+              const on = G.Speech.toggle();
+              if (on) G.Speech.say('הקראה דלוקה. עכשיו אני אקרא לך את הסיפור.');
+              this.buildMenu();
+            }
+          });
+        }
       },
       newGame() {
         if (G.Save.data.progress > 0 && !this.confirmNew) {
