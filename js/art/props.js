@@ -533,4 +533,92 @@
     fo(ctx, color || '#ffd447', 2, 'rgba(60,40,0,.7)');
     ctx.restore();
   };
+  /* ============================================================
+     קליעים של מהלכי התקיפה
+     ============================================================ */
+  A.shot = function (ctx, kind, x, y, t, dir) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir || 1, 1);
+
+    if (kind === 'spear') {
+      /* חנית כאוס של שאדו — חוד אנרגיה צהוב עם שובל */
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      const g = ctx.createLinearGradient(-42, 0, 6, 0);
+      g.addColorStop(0, 'rgba(255,210,80,0)');
+      g.addColorStop(1, 'rgba(255,230,140,.9)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(-44, -5); ctx.lineTo(4, 0); ctx.lineTo(-44, 5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(19, 0); ctx.lineTo(-2, -9); ctx.lineTo(-9, 0); ctx.lineTo(-2, 9);
+      ctx.closePath();
+      fo(ctx, '#ffe36a', 2, 'rgba(120,70,0,.75)');
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(0, -4); ctx.lineTo(-3, 0); ctx.lineTo(0, 4);
+      ctx.closePath(); fo(ctx, '#fffbe0', 0);
+
+    } else if (kind === 'bolt') {
+      /* פגז אנרגיה של ניין */
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = 'rgba(255,150,60,.8)';
+      ctx.beginPath(); ctx.ellipse(-16, 0, 20, 5, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, 0, 11, 7.5, 0, 0, 6.2832);
+      fo(ctx, '#ffb04a', 2, 'rgba(90,40,0,.8)');
+      ctx.beginPath(); ctx.ellipse(2, -1.6, 5, 3.4, 0, 0, 6.2832);
+      fo(ctx, '#fff0c8', 0);
+
+    } else {
+      /* צ׳יז — הצ׳או של קרים, מסתובב באוויר */
+      const w = Math.sin(t * 22);
+      ctx.rotate(Math.sin(t * 9) * 0.3);
+      /* כנפיים */
+      for (let i = -1; i <= 1; i += 2) {
+        ctx.save(); ctx.scale(1, i);
+        ctx.beginPath();
+        ctx.moveTo(-2, -6);
+        ctx.quadraticCurveTo(-16, -20 - w * 5, -22, -8);
+        ctx.quadraticCurveTo(-14, -4, -2, -6);
+        ctx.closePath();
+        fo(ctx, '#dff0ff', 1.6, 'rgba(40,60,110,.6)');
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.2832);
+      fo(ctx, '#bfe8ff', 2, 'rgba(30,60,110,.75)');
+      /* כדור מעל הראש */
+      ctx.beginPath(); ctx.ellipse(0, -17, 6.5, 4, 0, 0, 6.2832);
+      fo(ctx, '#ffd447', 1.6, 'rgba(120,80,0,.6)');
+      ctx.beginPath(); ctx.arc(-3.6, -1.5, 1.9, 0, 6.2832); fo(ctx, '#22304a', 0);
+      ctx.beginPath(); ctx.arc(3.6, -1.5, 1.9, 0, 6.2832); fo(ctx, '#22304a', 0);
+    }
+    ctx.restore();
+  };
+
+  /* קשת המכה — הבזק חצי־עיגול שנפתח לאורך התנועה */
+  A.swing = function (ctx, x, y, k, reach, h, dir, color, both) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * 0.85;
+    const sides = both ? [1, -1] : [dir >= 0 ? 1 : -1];
+    for (const sgn of sides) {
+      ctx.save();
+      ctx.scale(sgn, 1);
+      const a0 = -1.25 + k * 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, reach, a0, a0 + 1.5);
+      ctx.arc(0, 0, reach * 0.42, a0 + 1.5, a0, true);
+      ctx.closePath();
+      const g = ctx.createRadialGradient(0, 0, reach * 0.4, 0, 0, reach);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.55, color);
+      g.addColorStop(1, 'rgba(255,255,255,.92)');
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+
 })(window.G);

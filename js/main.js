@@ -78,6 +78,7 @@
     G.Engine_addTimeAttack();
     G.Engine_addRescue();
     G.Engine_addBoss();
+    G.Engine_addVersus();
     G.Engine_addEnding();
     G.Engine.go('title', {}, { instant: true });
 

@@ -95,6 +95,31 @@
     MAX_FALL: 900
   };
 
+  /* ============================================================
+     מהלכי תקיפה — לכל דמות מהלך משלה
+     melee: קופסת פגיעה לפני הדמות. shot: יורה קליע.
+     ============================================================ */
+  const ATTACKS = {
+    homing:   { melee: true, dur: 0.30, cd: 0.40, reach: 46, h: 46, power: 1, home: 260, sfx: 'boost' },
+    tailspin: { melee: true, dur: 0.34, cd: 0.44, reach: 44, h: 54, power: 1, both: true, sfx: 'jump' },
+    punch:    { melee: true, dur: 0.24, cd: 0.38, reach: 50, h: 42, power: 2, lunge: 210, sfx: 'pop' },
+    hammer:   { melee: true, dur: 0.34, cd: 0.50, reach: 58, h: 58, power: 2, knock: 360, sfx: 'pop' },
+    psychic:  { melee: true, dur: 0.42, cd: 0.58, reach: 70, h: 64, power: 1, both: true, sfx: 'spring' },
+    hookwhip: { melee: true, dur: 0.28, cd: 0.42, reach: 66, h: 36, power: 2, lunge: 150, sfx: 'spring' },
+    vinewhip: { melee: true, dur: 0.32, cd: 0.44, reach: 62, h: 52, power: 1, both: true, sfx: 'spring' },
+    chao:     { shot: 'chao',  dur: 0.30, cd: 0.72, power: 1, speed: 520, boomerang: true, sfx: 'jump' },
+    spear:    { shot: 'spear', dur: 0.26, cd: 0.46, power: 1, speed: 700, sfx: 'boost' },
+    bolt:     { shot: 'bolt',  dur: 0.26, cd: 0.44, power: 1, speed: 640, twin: true, sfx: 'boost' }
+  };
+  G.ATTACKS = ATTACKS;
+
+  const SWING_COLOR = {
+    homing: 'rgba(120,200,255,.75)', tailspin: 'rgba(255,200,120,.7)',
+    punch: 'rgba(255,140,120,.75)',  hammer: 'rgba(255,120,170,.8)',
+    psychic: 'rgba(140,240,255,.75)', hookwhip: 'rgba(255,220,150,.75)',
+    vinewhip: 'rgba(150,235,110,.75)'
+  };
+
   class Player {
     constructor(world, x, y, opt) {
       this.world = world;
@@ -127,6 +152,10 @@
       this.airUsed = false;
       this.hooks = 2;
       this.hookT = 0;
+      this.atkT = 0;
+      this.atkCool = 0;
+      this.atkHit = null;      /* מי כבר נפגע מהמכה הזאת */
+      this.shots = [];
       this.hoverT = 0;
       this.floatT = 0;
       this.gliding = false;
@@ -373,6 +402,9 @@
 
       if (this.hookT > 0) this.hookT -= dt;
 
+      /* ----- תקיפה ----- */
+      this.updateAttack(dt, locked ? null : input);
+
       /* ----- כבידה ----- */
       const g = (this.jumpHeld && this.vy < 0) ? P.GRAV_HOLD : P.GRAV;
       this.vy = Math.min(this.vy + g * dt, P.MAX_FALL);
@@ -530,6 +562,111 @@
       }
     }
 
+    /* ------------- תקיפה ------------- */
+    updateAttack(dt, input) {
+      if (this.atkCool > 0) this.atkCool -= dt;
+      if (this.atkT > 0) {
+        this.atkT -= dt;
+        if (this.atkT <= 0) this.atkHit = null;
+      }
+      const key = this.opt.attack;
+      if (key && input && input.attackPressed && input.attackPressed() &&
+          this.atkCool <= 0 && this.hurtT <= 0) {
+        this.startAttack();
+      }
+      this.updateShots(dt);
+    }
+
+    startAttack() {
+      const a = ATTACKS[this.opt.attack];
+      if (!a) return;
+      this.atkT = a.dur;
+      this.atkCool = a.cd;
+      this.atkHit = [];
+      G.Audio.sfx(a.sfx || 'pop');
+
+      if (a.shot) {
+        const sx = this.x + this.facing * 16, sy = this.y - 30;
+        const n = a.twin ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          this.shots.push({
+            kind: a.shot, x: sx, y: sy + (a.twin ? (i ? 9 : -9) : 0),
+            vx: this.facing * a.speed, vy: 0, t: 0, life: a.boomerang ? 1.1 : 0.85,
+            power: a.power, back: false, boomerang: !!a.boomerang, from: this.x, hit: []
+          });
+        }
+        G.Engine.particles.burst(sx, sy, 5, {
+          kind: 'star', color: ['#ffffff', '#8ef0ff'], speedMax: 120, lifeMax: 0.3, g: 0
+        });
+        return;
+      }
+      /* מכת נגיחה — קפיצה קטנה קדימה נותנת משקל למכה */
+      if (a.lunge && Math.abs(this.vx) < a.lunge) this.vx = this.facing * a.lunge;
+      if (a.home) {
+        const f = this.opt.findTarget;
+        const tgt = f ? f(this.x, this.y, a.home) : null;
+        if (tgt) {
+          const dx = tgt.x - this.x, dy = (tgt.y - 20) - (this.y - 24);
+          const d = Math.max(24, Math.hypot(dx, dy));
+          this.vx = (dx / d) * 640;
+          this.vy = (dy / d) * 640;
+          this.noCut = true;
+          this.facing = dx >= 0 ? 1 : -1;
+          this.spin = (this.spin || 0) + 0.1;
+          G.Engine.shake(3, 0.12);
+        } else if (!this.grounded) {
+          this.vx = this.facing * Math.max(Math.abs(this.vx), 430);
+        }
+      }
+      G.Engine.particles.burst(this.x + this.facing * 20, this.y - 26, 6, {
+        kind: 'puff', color: 'rgba(255,255,255,.5)', speedMax: 140, lifeMax: 0.28,
+        sizeMin: 3, sizeMax: 7, g: 0, angle: this.facing > 0 ? 0 : Math.PI, spread: 0.9
+      });
+    }
+
+    /* קופסת הפגיעה של המכה כרגע, או null */
+    attackBox() {
+      const a = ATTACKS[this.opt.attack];
+      if (!a || !a.melee || this.atkT <= 0) return null;
+      const w = a.reach, h = a.h;
+      if (a.both) return { x: this.x - w, y: this.y - h - 2, w: w * 2, h };
+      return { x: this.facing > 0 ? this.x - 8 : this.x + 8 - w, y: this.y - h - 2, w, h };
+    }
+
+    attackPower() {
+      const a = ATTACKS[this.opt.attack];
+      return a ? (a.power || 1) : 1;
+    }
+
+    attackKnock() {
+      const a = ATTACKS[this.opt.attack];
+      return a && a.knock ? a.knock : 200;
+    }
+
+    updateShots(dt) {
+      const S = this.shots;
+      for (let i = S.length - 1; i >= 0; i--) {
+        const sh = S[i];
+        sh.t += dt;
+        sh.life -= dt;
+        if (sh.boomerang) {
+          /* צ׳יז טס קדימה, מסתובב וחוזר */
+          const turn = sh.life < 0.62;
+          if (turn && !sh.back) { sh.back = true; sh.vx = -sh.vx * 0.85; }
+          sh.y += Math.sin(sh.t * 16) * 34 * dt;
+        }
+        sh.x += sh.vx * dt;
+        sh.y += sh.vy * dt;
+        if (sh.life <= 0 || Math.abs(sh.x - sh.from) > 620) S.splice(i, 1);
+      }
+    }
+
+    drawShots(ctx, t) {
+      for (const sh of this.shots) {
+        G.Art.shot(ctx, sh.kind, sh.x, sh.y, sh.t, sh.vx < 0 ? -1 : 1);
+      }
+    }
+
     /* ------------- ציור ------------- */
     draw(ctx, t) {
       /* שובל תנועה */
@@ -567,6 +704,15 @@
         ctx.restore();
       }
 
+      /* קשת המכה — מתחת לדמות כדי שהיא תישאר קריאה */
+      const aDef = this.opt.attack ? ATTACKS[this.opt.attack] : null;
+      if (aDef && aDef.melee && this.atkT > 0) {
+        const k = 1 - this.atkT / aDef.dur;
+        G.Art.swing(ctx, this.x, this.y - 28, k, aDef.reach + 10, aDef.h,
+          this.facing, SWING_COLOR[this.opt.attack] || 'rgba(255,255,255,.6)', aDef.both);
+      }
+      this.drawShots(ctx, t);
+
       const anim = this.state === 'stand' ? 'idle' : this.state === 'win' ? 'idle' : this.state;
       G.Art.char(ctx, this.opt.charId || 'sonic', this.x, this.y, {
         t: this.animT,
@@ -577,6 +723,9 @@
         scale: this.opt.scale || 1,
         squash: this.squash,
         fly: (this.hovering || this.gliding) ? this.opt.ability : null,
+        atk: this.atkT > 0 ? this.opt.attack : null,
+        hammer: this.atkT > 0 && (this.opt.charId === 'amy' || this.opt.charId === 'thorn'),
+        atkK: this.atkT > 0 ? 1 - this.atkT / (ATTACKS[this.opt.attack].dur) : 0,
         armUp: this.state === 'win',
         smile: this.state === 'win' ? 'big' : null,
         shadowA: this.grounded ? 0.24 : 0.12

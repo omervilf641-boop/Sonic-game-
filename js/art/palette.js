@@ -12,6 +12,7 @@
     sonic: {
       name: 'סוניק',
       arm: 'skin',
+      attack: 'homing', attackName: 'נעילת מטרה',
       ability: 'spinDash', abilityName: 'ספין־דאש', abilityHint: 'החזיקו ▼ ולחצו קפיצה, ואז שחררו',
       body: '#2f7fe0', bodyDark: '#1a4f9e', bodyLight: '#63a9f5',
       skin: '#f6c98f', skinDark: '#d9a566',
@@ -23,6 +24,7 @@
     },
     tails: {
       name: 'טיילס',
+      attack: 'tailspin', attackName: 'סחרור זנבות',
       ability: 'hover', abilityName: 'ריחוף', abilityHint: 'החזיקו קפיצה בזמן נפילה',
       body: '#f2a230', bodyDark: '#c67810', bodyLight: '#ffc76a',
       skin: '#fff3e0', skinDark: '#e6d3b8',
@@ -35,6 +37,7 @@
     },
     knuckles: {
       name: 'נאקלס',
+      attack: 'punch', attackName: 'אגרוף',
       ability: 'glide', abilityName: 'דאייה', abilityHint: 'החזיקו קפיצה באוויר וטוסו קדימה',
       body: '#e0433f', bodyDark: '#9d201d', bodyLight: '#ff7a72',
       skin: '#f6c98f', skinDark: '#d9a566',
@@ -48,6 +51,7 @@
     amy: {
       name: 'איימי',
       arm: 'skin',
+      attack: 'hammer', attackName: 'פטיש',
       ability: 'doubleJump', abilityName: 'קפיצה כפולה', abilityHint: 'לחצו קפיצה שוב באוויר',
       body: '#f272b6', bodyDark: '#c23c85', bodyLight: '#ffa8d6',
       skin: '#f6c98f', skinDark: '#d9a566',
@@ -59,6 +63,7 @@
     },
     cream: {
       name: 'קרים',
+      attack: 'chao', attackName: 'צ׳יז',
       ability: 'slowFall', abilityName: 'נחיתה רכה', abilityHint: 'החזיקו קפיצה ותרדו לאט מאוד',
       body: '#f7e2b8', bodyDark: '#d3b98a', bodyLight: '#fff5dd',
       skin: '#fff6e6', skinDark: '#e0cba6',
@@ -71,6 +76,7 @@
     },
     silver: {
       name: 'סילבר',
+      attack: 'psychic', attackName: 'טלקינזיס',
       ability: 'float', abilityName: 'עצירה באוויר', abilityHint: 'לחצו קפיצה באוויר כדי לעצור באוויר',
       body: '#e7edf4', bodyDark: '#a9b8c8', bodyLight: '#ffffff',
       skin: '#f6c98f', skinDark: '#d9a566',
@@ -82,6 +88,7 @@
     },
     shadow: {
       name: 'שאדו',
+      attack: 'spear', attackName: 'חנית כאוס',
       ability: 'airDash', abilityName: 'זינוק אוויר', abilityHint: 'לחצו קפיצה באוויר לזינוק קדימה',
       body: '#33333f', bodyDark: '#1a1a22', bodyLight: '#55556a',
       skin: '#f6c98f', skinDark: '#d9a566',
@@ -96,6 +103,7 @@
     nine: {
       name: 'ניין',
       arm: 'body',
+      attack: 'bolt', attackName: 'תותח זנב',
       ability: 'rocket', abilityName: 'מנוע זנב', abilityHint: 'לחצו קפיצה באוויר לזינוק גבוה',
       body: '#3f4a63', bodyDark: '#232b3c', bodyLight: '#66748f',
       skin: '#e8eef6', skinDark: '#c3cddb',
@@ -110,6 +118,7 @@
     dread: {
       name: 'דרד',
       arm: 'body',
+      attack: 'hookwhip', attackName: 'שוט הוו',
       ability: 'grapple', abilityName: 'וו־אחיזה', abilityHint: 'לחצו קפיצה באוויר, ואפשר פעמיים',
       body: '#c9382f', bodyDark: '#8a1c17', bodyLight: '#f06a5e',
       skin: '#f6c98f', skinDark: '#d9a566',
@@ -123,6 +132,7 @@
     thorn: {
       name: 'ת׳ורן',
       arm: 'skin',
+      attack: 'vinewhip', attackName: 'שוט גפן',
       ability: 'vine', abilityName: 'זינוק גפן', abilityHint: 'לחצו קפיצה שוב באוויר וזנקו קדימה',
       body: '#e05a92', bodyDark: '#a82f66', bodyLight: '#ff96c2',
       skin: '#f6c98f', skinDark: '#d9a566',

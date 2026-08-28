@@ -21,6 +21,7 @@
       this.signs = [];
       this.capsules = [];
       this.gems = [];
+      this.minibosses = [];
       this.deco = [];
       this.plates = [];    /* מלבנים לציור */
       this.backY = null;
@@ -92,6 +93,11 @@
     sign(x, y, text) { this.signs.push({ x, y, text }); return this; }
     capsule(x, y, who) { this.capsules.push({ x, y, who, open: 0, pressed: false }); return this; }
     gem(x, y) { this.gems.push({ x, y, got: false }); return this; }
+    /* מיני־בוס — חוסם את הדרך עד שמנצחים אותו */
+    miniboss(type, x, y, opt) {
+      this.minibosses.push(G.MiniBoss.make(type, x, y, opt));
+      return this;
+    }
     mover(o) { const m = this.world.mover(o); this.deco.push({ kind: 'mover', m }); return this; }
     goal(x, y) { this.goalX = x; this.goalY = y; return this; }
     size(w, h) {
@@ -171,6 +177,7 @@
     /* סיום */
     L.ground(4840, G0, 900);
     L.badnik('crab', 4980, G0, 80);
+    L.miniboss('motoking', 5100, G0, { groundY: G0, gx0: 4880, gx1: 5340 });
     L.ringArc(5150, G0 - 100, 7, 60);
     L.itemBox(5280, G0, 'ring');
     L.goal(5430, G0);
@@ -242,9 +249,10 @@
     L.plat(4780, G0 - 240, 220, 26);
     L.ringBlock(4830, G0 - 280, 4, 2);
     L.badnik('crab', 5050, G0, 90);
-    L.itemBox(5200, G0, 'ring');
-    L.ringArc(5330, G0 - 100, 7, 60);
-    L.goal(5520, G0);
+    L.miniboss('crusher', 5220, G0 - 210, { groundY: G0, gx0: 5030, gx1: 5450 });
+    L.itemBox(4880, G0, 'ring');
+    L.ringArc(5510, G0 - 100, 7, 60);
+    L.goal(5620, G0);
     return L;
   }
 
@@ -375,6 +383,8 @@
     L.jumpThrough(1420, G0 - 120, 150);
     L.jumpThrough(1660, G0 - 240, 150);
 
+    L.miniboss('spider', 1770, G0 - 190, { groundY: G0, gx0: 1560, gx1: 1980 });
+
     /* טיפוס ימני */
     L.plat(1900, G0 - 130, 200, 26);
     L.plat(2180, G0 - 260, 200, 26);
@@ -415,7 +425,8 @@
     L.ringLine(1440, G0 - 420, 3);
     L.gem(1760, G0 - 520);
 
-    L.mover({ x: 2100, y: G0 - 130, w: 130, h: 24, ax: 140, ay: 0, period: 3.4 });
+    L.miniboss('snowball', 1900, G0, { groundY: G0, gx0: 1720, gx1: 2120 });
+    L.mover({ x: 2280, y: G0 - 130, w: 130, h: 24, ax: 140, ay: 0, period: 3.4 });
     L.plat(2500, G0 - 300, 240, 26);
     L.spring(2420, G0, 1240);
     L.capsule(2600, G0 - 300, 'cream');
@@ -448,10 +459,12 @@
     L.plat(1900, G0 - 390, 220, 26);
     L.ringArc(2010, G0 - 440, 5, 50);
 
-    L.jumpThrough(2250, G0 - 130, 160);
-    L.jumpThrough(2520, G0 - 260, 160);
-    L.plat(2760, G0 - 390, 240, 26);
-    L.capsule(2860, G0 - 390, 'shadow');
+    L.miniboss('magma', 2140, G0, { groundY: G0, gx0: 1880, gx1: 2400 });
+
+    L.jumpThrough(2480, G0 - 130, 160);
+    L.jumpThrough(2700, G0 - 260, 160);
+    L.plat(2900, G0 - 390, 240, 26);
+    L.capsule(3000, G0 - 390, 'shadow');
     L.gem(3020, G0 - 120);
     L.ringLine(900, G0 - 60, 4);
     L.ringLine(1750, G0 - 60, 4);
@@ -530,8 +543,8 @@
     L.checkpoint(4060, G0);
     L.loop(4280, G0 - 98, 98);
     L.boost(4100, G0, 100, 760);
-    L.badnik('motobug', 4560, G0, 100);
-    L.ringArc(4780, G0 - 100, 7, 62);
+    L.miniboss('drone', 4650, G0 - 200, { groundY: G0, gx0: 4400, gx1: 4900 });
+    L.ringArc(4780, G0 - 190, 7, 62);
     L.itemBox(4920, G0, 'ring');
     L.goal(5180, G0);
     return L;
@@ -613,6 +626,7 @@
     L.jumpThrough(1600, G0 - 290, 170);
 
     L.mover({ x: 1880, y: G0 - 130, w: 140, h: 26, ax: 0, ay: 120, period: 3 });
+    L.miniboss('flytrap', 2100, G0, { groundY: G0, gx0: 1950, gx1: 2340 });
     L.plat(2160, G0 - 260, 220, 30);
     L.plat(2480, G0 - 390, 240, 30);
     L.ringLine(2200, G0 - 310, 3);

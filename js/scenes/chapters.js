@@ -16,7 +16,8 @@
       this.charId = this.opt.charId || G.Save.activeCharacter(this.opt.blockedChars);
       const cdef = G.CHARS[this.charId] || G.CHARS.sonic;
       this.player = new G.Player(L.world, L.spawn.x, L.spawn.y, {
-        canRoll: true, charId: this.charId, ability: cdef.ability
+        canRoll: true, charId: this.charId, ability: cdef.ability, attack: cdef.attack,
+        findTarget: (x, y, r) => this.findTarget(x, y, r)
       });
       this.shieldProgress = 0;
       this.shieldNeed = 50;
@@ -80,6 +81,7 @@
       this.collideSprings();
       this.collideBoosts();
       this.collideBadniks(dt);
+      this.updateMinibosses(dt);
       if (this.opt.hazards) this.collideSpikes();
       this.collideCheckpoints();
       this.collideCapsules(dt);
@@ -279,6 +281,48 @@
       for (const b of this.L.boosts) if (b.cool > 0) b.cool -= G.Engine.dt;
     }
 
+    /* המטרה הקרובה ביותר — בשביל נעילת המטרה של סוניק */
+    findTarget(x, y, range) {
+      let best = null, bd = range * range;
+      const consider = (tx, ty) => {
+        const d = (tx - x) * (tx - x) + (ty - y) * (ty - y);
+        if (d < bd) { bd = d; best = { x: tx, y: ty }; }
+      };
+      for (const b of this.L.badniks) if (!b.dead) consider(b.x, b.y - 18);
+      for (const m of this.L.minibosses) if (!m.dead) consider(m.x, m.y - m.def.h * 0.5);
+      return best;
+    }
+
+    /* המכה או הקליעים פגעו בקופסה הזאת? מחזיר עוצמה, או 0 */
+    attackHits(box, memo) {
+      const p = this.player;
+      const ab = p.attackBox();
+      if (ab && U.aabb(ab, box) && p.atkHit && p.atkHit.indexOf(memo) === -1) {
+        p.atkHit.push(memo);
+        return p.attackPower();
+      }
+      for (const sh of p.shots) {
+        const sb = { x: sh.x - 13, y: sh.y - 13, w: 26, h: 26 };
+        if (U.aabb(sb, box) && sh.hit.indexOf(memo) === -1) {
+          sh.hit.push(memo);
+          return sh.power;
+        }
+      }
+      return 0;
+    }
+
+    popBadnik(b, h) {
+      b.dead = true;
+      G.Audio.sfx('pop');
+      G.Engine.freeze(0.05);
+      G.Engine.shake(6, 0.2);
+      G.Engine.particles.burst(b.x, b.y - h / 2, 18, {
+        kind: 'square', color: ['#ffd447', '#ff6a4a', '#c9d4e0'], speedMax: 260, lifeMax: 0.8
+      });
+      G.Engine.particles.popup(b.x, b.y - h - 14, '+100', '#ffd447');
+      this.score = (this.score || 0) + 100;
+    }
+
     collideBadniks(dt) {
       const p = this.player;
       for (const b of this.L.badniks) {
@@ -292,6 +336,10 @@
         }
         const h = b.type === 'buzzer' ? 30 : 38;
         const box = { x: b.x - 20, y: b.y - h, w: 40, h };
+
+        /* מכה או קליע — הורגים בלי לגעת */
+        if (this.attackHits(box, b)) { this.popBadnik(b, h); continue; }
+
         if (!U.aabb(p.box, box)) continue;
 
         const stomping = (p.vy > 60 && p.y - 10 <= b.y - h * 0.5) || p.state === 'roll';
@@ -310,6 +358,26 @@
         } else if (this.opt.hazards) {
           const r = p.hurt(b.x);
           if (r) { this.hits++; this.scatterRings(r.lost); }
+        }
+      }
+    }
+
+    /* פגיעה בשחקן ממקור כלשהו */
+    damage(fromX) {
+      if (!this.opt.hazards) return;
+      const r = this.player.hurt(fromX);
+      if (r) { this.hits++; this.scatterRings(r.lost); }
+    }
+
+    updateMinibosses(dt) {
+      const p = this.player;
+      for (const m of this.L.minibosses) {
+        G.MiniBoss.update(m, dt, this);
+        /* כל עוד הקרב פעיל — לא בורחים ממנו */
+        if (m.active && !m.dead) {
+          const lo = m.gx0 + 18, hi = m.gx1 - 18;
+          if (p.x < lo) { p.x = lo; if (p.vx < 0) p.vx = 0; }
+          if (p.x > hi) { p.x = hi; if (p.vx > 0) p.vx = 0; }
         }
       }
     }
@@ -489,6 +557,13 @@
         G.Art.badnik(ctx, b.type, b.x, b.y, t, { facing: b.dir });
       }
 
+      /* מיני־בוסים */
+      for (const m of L.minibosses) {
+        if (m.x < vx0 - 400 || m.x > vx1 + 400) continue;
+        G.MiniBoss.drawWarn(ctx, m);
+        G.MiniBoss.draw(ctx, m, t);
+      }
+
       /* קפסולות */
       for (const c of L.capsules) {
         if (c.x < vx0 - 80 || c.x > vx1 + 80) continue;
@@ -544,6 +619,11 @@
         ctx.save(); ctx.globalAlpha = a;
         const label = cdef.name + ' · ' + cdef.abilityName + ' — ' + cdef.abilityHint;
         G.UI.pill(ctx, G.W / 2, G.H - 34, label, 'rgba(10,18,44,.82)', '#cfe6ff', 16);
+        if (cdef.attackName) {
+          const how = G.Input.usedTouch && !G.Input.usedKeys ? 'כפתור תקוף' : 'כפתור X';
+          G.UI.pill(ctx, G.W / 2, G.H - 68,
+            'מכה: ' + cdef.attackName + ' — ' + how, 'rgba(44,12,26,.82)', '#ffb0b0', 15);
+        }
         ctx.restore();
       }
 

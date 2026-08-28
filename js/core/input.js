@@ -9,7 +9,8 @@
     ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down',
-    Space: 'jump', KeyZ: 'jump', KeyX: 'jump', Enter: 'confirm', NumpadEnter: 'confirm',
+    Space: 'jump', KeyZ: 'jump', Enter: 'confirm', NumpadEnter: 'confirm',
+    KeyX: 'attack', KeyF: 'attack', ShiftLeft: 'attack',
     Escape: 'pause', KeyP: 'pause', KeyM: 'mute', KeyC: 'charsel', KeyR: 'read'
   };
 
@@ -18,13 +19,19 @@
     prev: {},          /* לחוץ בפריים הקודם */
     anyPressed: false,
     usedTouch: false,
+    usedKeys: false,
     _queued: {},
+    raw: {},           /* מצב גולמי לפי e.code — בשביל מצב שני שחקנים */
+    rawQ: {},          /* נלחץ בפריים הזה, לפי e.code */
 
     init(stageEl) {
-      const keys = ['left', 'right', 'up', 'down', 'jump', 'confirm', 'pause', 'mute', 'charsel', 'read'];
+      const keys = ['left', 'right', 'up', 'down', 'jump', 'attack', 'confirm', 'pause', 'mute', 'charsel', 'read'];
       keys.forEach(k => { this.state[k] = false; this.prev[k] = false; this._queued[k] = false; });
 
       addEventListener('keydown', (e) => {
+        if (!e.repeat) this.rawQ[e.code] = true;
+        this.raw[e.code] = true;
+        this.usedKeys = true;
         const k = KEYMAP[e.code];
         if (k) {
           if (!e.repeat) this._queued[k] = true;
@@ -35,12 +42,14 @@
       }, { passive: false });
 
       addEventListener('keyup', (e) => {
+        this.raw[e.code] = false;
         const k = KEYMAP[e.code];
         if (k) this.state[k] = false;
       });
 
       addEventListener('blur', () => {
         for (const k in this.state) this.state[k] = false;
+        for (const c in this.raw) this.raw[c] = false;
       });
 
       /* --- כפתורי מגע --- */
@@ -102,6 +111,7 @@
     endFrame() {
       for (const k in this.state) this.prev[k] = this.state[k] || this._queued[k];
       for (const k in this._queued) this._queued[k] = false;
+      for (const c in this.rawQ) this.rawQ[c] = false;
       this.tap = null;
     },
 
@@ -112,7 +122,24 @@
     get dirX() { return (this.down('right') ? 1 : 0) - (this.down('left') ? 1 : 0); },
     get jumpDown() { return this.down('jump') || this.down('up'); },
     jumpPressed() { return this.pressed('jump') || this.pressed('up'); },
+    attackPressed() { return this.pressed('attack'); },
     confirmPressed() { return this.pressed('confirm') || this.pressed('jump') || this.pressed('up'); },
+
+    /* פאד לשחקן — קורא מקשים גולמיים, כדי ששני ילדים ישחקו על מקלדת אחת */
+    makePad(codes) {
+      const I = this;
+      const any = (list) => { for (let i = 0; i < list.length; i++) if (I.raw[list[i]]) return true; return false; };
+      const anyQ = (list) => { for (let i = 0; i < list.length; i++) if (I.rawQ[list[i]]) return true; return false; };
+      return {
+        codes,
+        down(k) { const l = codes[k]; return l ? any(l) : false; },
+        pressed(k) { const l = codes[k]; return l ? anyQ(l) : false; },
+        get dirX() { return (this.down('right') ? 1 : 0) - (this.down('left') ? 1 : 0); },
+        get jumpDown() { return this.down('jump'); },
+        jumpPressed() { return this.pressed('jump'); },
+        attackPressed() { return this.pressed('attack'); }
+      };
+    },
 
     showTouch(show) {
       const el = document.getElementById('touch');

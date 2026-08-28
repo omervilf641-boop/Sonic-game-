@@ -31,7 +31,7 @@ body{display:flex;align-items:center;justify-content:center}
 #touch{position:absolute;inset:0;pointer-events:none;z-index:5}
 #touch.hidden{display:none}
 #touch .pad-left{position:absolute;bottom:3%;right:2%;display:flex;gap:12px;align-items:flex-end}
-#touch .pad-right{position:absolute;bottom:3%;left:2%}
+#touch .pad-right{position:absolute;bottom:3%;left:2%;display:flex;gap:12px;align-items:flex-end}
 .tbtn{
   pointer-events:auto;
   width:19vmin;height:19vmin;max-width:104px;max-height:104px;min-width:62px;min-height:62px;
@@ -52,6 +52,11 @@ body{display:flex;align-items:center;justify-content:center}
   width:15vmin;height:15vmin;max-width:84px;max-height:84px;min-width:52px;min-height:52px;
   font-size:4.2vmin;
   background:rgba(90,220,170,.24);border-color:rgba(120,240,190,.6);
+}
+.tbtn-atk{
+  width:17vmin;height:17vmin;max-width:94px;max-height:94px;min-width:56px;min-height:56px;
+  font-size:3.4vmin;
+  background:rgba(255,90,120,.30);border-color:rgba(255,140,160,.7);
 }
 
 /* ---------- pause button ---------- */

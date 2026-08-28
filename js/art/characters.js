@@ -937,11 +937,15 @@
     else if (anim === 'hurt') armF = -2.4;
     if (o.fly === 'glide') armF = -0.35;
     if (o.fly === 'float') armF = -0.75;
+    /* תנוחת מכה — היד מסתובבת קדימה לאורך התנועה */
+    const swingK = o.atk ? U.clamp(o.atkK || 0, 0, 1) : 0;
+    if (o.atk) armF = -2.5 + swingK * 3.3;
     if (o.armUp) {
       /* היד המורמת כבר צוירה מאחורי הראש */
     } else if (o.hammer && (id === 'amy' || id === 'thorn')) {
       ctx.save();
-      ctx.translate(13, BODY_Y + 1); ctx.rotate(-0.75 + Math.sin(t * 2.6) * 0.1);
+      const hamRot = o.atk ? (-2.5 + swingK * 3.3) : (-0.75 + Math.sin(t * 2.6) * 0.1);
+      ctx.translate(13, BODY_Y + 1); ctx.rotate(hamRot);
       ctx.beginPath(); U.roundRect(ctx, -1.9, 0, 4, 28, 2);
       fo(ctx, id === 'thorn' ? '#6b4f2a' : '#d8a86a', 1.2);
       const headCol = id === 'thorn' ? '#4f7d33' : '#e0334f';

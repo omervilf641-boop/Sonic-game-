@@ -28,6 +28,7 @@
             act: () => G.Engine.go('charselect', { from: 'title' })
           });
         }
+        this.items.push({ label: 'משחק שניים ⚔', act: () => G.Engine.go('versus') });
         this.items.push({ label: 'איך משחקים?', act: () => G.Engine.go('help') });
         this.items.push({
           label: G.Audio.muted ? 'צלילים: כבוי' : 'צלילים: דלוק',
@@ -152,6 +153,7 @@
           ['רווח  /  ▲  /  W', 'קפיצה (החזקה = קפיצה גבוהה)'],
           ['▼ תוך כדי ריצה', 'להתגלגל ככדור ולשבור רובוטים'],
           ['▼ + רווח ואז שחרור', 'ספין־דאש: זינוק מהיר'],
+          ['X  /  F', 'מכה! לכל דמות מהלך משלה'],
           ['P  /  Esc', 'הפסקה'],
           ['במסך מגע', 'הכפתורים מופיעים לבד']
         ];
@@ -163,8 +165,8 @@
           U.text(ctx, r[1], 140, y, { size: 18, align: 'left', color: '#eaf0ff' });
         });
 
-        U.text(ctx, 'אספו טבעות — הן מגינות עליכם!', G.W / 2, 424, { size: 20, color: '#8effc0' });
-        U.text(ctx, 'אי אפשר להפסיד: תמיד חוזרים ומנסים שוב.', G.W / 2, 454, { size: 18, color: '#bcd0ff' });
+        U.text(ctx, 'אספו טבעות — הן מגינות עליכם!', G.W / 2, 438, { size: 19, color: '#8effc0' });
+        U.text(ctx, 'אי אפשר להפסיד: תמיד חוזרים ומנסים שוב.', G.W / 2, 466, { size: 17, color: '#bcd0ff' });
         U.text(ctx, 'לחצו על כל כפתור לחזרה', G.W / 2, G.H - 40, { size: 17, color: '#9fb0e0' });
 
         G.Art.char(ctx, 'sonic', 150, 400, { t, scale: 1.1, facing: 1, anim: 'run', speed: 400 });

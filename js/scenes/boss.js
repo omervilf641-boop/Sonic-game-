@@ -225,6 +225,8 @@
         /* ---- פגיעה בבוס ---- */
         if (b.state !== 'defeated') {
           const pod = { x: b.x - 46, y: b.y - 6, w: 92, h: 40 };
+          /* מכה או קליע — אותו כלל כמו במיני־בוסים */
+          if (b.invuln <= 0 && this.play.attackHits(pod, b)) this.hitBoss();
           if (U.aabb(p.box, pod)) {
             const stomping = p.vy > 40 && (p.y - 12) <= pod.y + 22;
             if (stomping || (p.state === 'roll' && Math.abs(p.vx) > 200)) {
